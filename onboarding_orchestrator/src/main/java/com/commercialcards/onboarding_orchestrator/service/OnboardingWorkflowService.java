@@ -53,4 +53,17 @@ public class OnboardingWorkflowService {
         OnboardingWorkflow savedWorkflow = onboardingWorkflowRepository.save(workflow.get());
         return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(savedWorkflow);
     }
+
+    @Transactional
+    public OnboardingWorkflowResponse updateStatusToValidatingCompany(UUID workflowId) {
+
+        Optional<OnboardingWorkflow> workflow = onboardingWorkflowRepository.findById(workflowId);
+        if(workflow.isPresent()){
+            workflow.get().transitionTo(OnboardingStatus.VALIDATING_COMPANY);
+        }else{
+            throw new OnboardingWorkflowNotFoundException("Workflow Does Not Exists");
+        }
+        OnboardingWorkflow savedWorkflow = onboardingWorkflowRepository.save(workflow.get());
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(savedWorkflow);
+    }
 }

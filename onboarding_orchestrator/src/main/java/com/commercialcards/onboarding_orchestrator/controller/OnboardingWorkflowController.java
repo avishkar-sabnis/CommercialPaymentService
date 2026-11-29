@@ -44,5 +44,11 @@ public class OnboardingWorkflowController {
 
     }
 
+    @PatchMapping("/validateCompany")
+    public ResponseEntity<OnboardingWorkflowResponse> validateCompany(@RequestParam UUID workflowId){
+        OnboardingWorkflowResponse updatedWorkflowResponse = onboardingWorkflowService.updateStatusToValidatingCompany(workflowId);
+        return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
+
+    }
 
 }
