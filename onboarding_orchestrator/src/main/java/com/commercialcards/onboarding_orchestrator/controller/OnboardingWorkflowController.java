@@ -65,8 +65,8 @@ public class OnboardingWorkflowController {
         return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
     }
 
-    @GetMapping("/onboarding/{workflowId}/status")
-    public ResponseEntity<WorkflowFetchResponse> fetchWorkflowStatus(@RequestParam UUID workflowId){
+    @GetMapping("/{workflowId}/status")
+    public ResponseEntity<WorkflowFetchResponse> fetchWorkflowStatus(@PathVariable UUID workflowId){
         WorkflowFetchResponse updatedWorkflowResponse = onboardingWorkflowService.fetchWorkflowStatus(workflowId);
         return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
     }

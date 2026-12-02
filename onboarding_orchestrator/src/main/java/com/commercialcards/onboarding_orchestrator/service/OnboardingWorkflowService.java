@@ -102,7 +102,7 @@ public class OnboardingWorkflowService {
             throw new OnboardingWorkflowNotFoundException("workflow does not exist");
     }
 
-
+    @Transactional(readOnly = true)
     public WorkflowFetchResponse fetchWorkflowStatus(UUID workflowId) {
 
         Optional<OnboardingWorkflow> byId = onboardingWorkflowRepository.findById(workflowId);
