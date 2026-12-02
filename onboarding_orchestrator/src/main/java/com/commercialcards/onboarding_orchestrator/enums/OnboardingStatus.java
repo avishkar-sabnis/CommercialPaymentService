@@ -9,7 +9,8 @@ public enum OnboardingStatus {
     REGISTRATION_COMPLETED,
     ONBOARDED,
     COMPANY_INVALID,
-    FAILED
+    FAILED,
+    CANCELLED
     
     
 }

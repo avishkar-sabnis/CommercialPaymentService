@@ -18,9 +18,11 @@ import java.util.UUID;
 public class OnboardingWorkflowService {
 
     private final OnboardingWorkflowRepository onboardingWorkflowRepository;
+    private final OnboardingWorkflow onboardingWorkflow;
 
-    public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository) {
+    public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository, OnboardingWorkflow onboardingWorkflow) {
         this.onboardingWorkflowRepository = onboardingWorkflowRepository;
+        this.onboardingWorkflow = onboardingWorkflow;
     }
 
     @Transactional
@@ -110,5 +112,25 @@ public class OnboardingWorkflowService {
             return OnboardingWorkflowReqMapper.getWorkflowFetchResponseMapper(byId.get());
         }else
             throw new OnboardingWorkflowNotFoundException("workflow not found");
+    }
+
+    public OnboardingWorkflowResponse cancelWorkflow(UUID workflowId) {
+
+        Optional<OnboardingWorkflow> cancelId = onboardingWorkflowRepository.findById(workflowId);
+        if(cancelId.isPresent()){
+            if(cancelId.get().getOnboardingStatus()!=OnboardingStatus.ONBOARDED ||
+                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.FAILED ||
+                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.COMPANY_INVALID ||
+                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.CANCELLED) {
+                onboardingWorkflow.transitionTo(OnboardingStatus.CANCELLED);
+            }
+            else
+                throw new OnboardingWorkflowNotFoundException("Workflow Trasnition is incorrect");
+
+            return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(cancelId.get());
+        }else
+            throw new OnboardingWorkflowNotFoundException("workflow not found");
+
+
     }
 }
