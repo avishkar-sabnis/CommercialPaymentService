@@ -8,9 +8,9 @@ public class OrganizationValidationResponse {
 
     private UUID companyId;
     private String companyName;
-    private String companyRegistrationNumber;
+    private String registrationNumber;
     private String country;
-    private OnboardingStatus onboardingStatus;
+    private String onboardingStatus;
     private boolean valid;
 
     public OrganizationValidationResponse() {
@@ -33,11 +33,11 @@ public class OrganizationValidationResponse {
     }
 
     public String getCompanyRegistrationNumber() {
-        return companyRegistrationNumber;
+        return registrationNumber;
     }
 
-    public void setCompanyRegistrationNumber(String companyRegistrationNumber) {
-        this.companyRegistrationNumber = companyRegistrationNumber;
+    public void setCompanyRegistrationNumber(String registrationNumber) {
+        this.registrationNumber = registrationNumber;
     }
 
     public String getCountry() {
@@ -48,11 +48,11 @@ public class OrganizationValidationResponse {
         this.country = country;
     }
 
-    public OnboardingStatus getOnboardingStatus() {
+    public String getOnboardingStatus() {
         return onboardingStatus;
     }
 
-    public void setOnboardingStatus(OnboardingStatus onboardingStatus) {
+    public void setOnboardingStatus(String onboardingStatus) {
         this.onboardingStatus = onboardingStatus;
     }
 
@@ -64,10 +64,11 @@ public class OrganizationValidationResponse {
         this.valid = valid;
     }
 
-    public OrganizationValidationResponse(UUID companyId, String companyName, String companyRegistrationNumber, String country, OnboardingStatus onboardingStatus, boolean valid) {
+    public OrganizationValidationResponse(UUID companyId, String companyName, String registrationNumber,
+                                          String country, String onboardingStatus, boolean valid) {
         this.companyId = companyId;
         this.companyName = companyName;
-        this.companyRegistrationNumber = companyRegistrationNumber;
+        this.registrationNumber = registrationNumber;
         this.country = country;
         this.onboardingStatus = onboardingStatus;
         this.valid = valid;
