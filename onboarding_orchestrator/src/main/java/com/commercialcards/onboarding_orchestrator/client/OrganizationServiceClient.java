@@ -16,7 +16,7 @@ public class OrganizationServiceClient {
     }
 
     public OrganizationValidationResponse findCompanyById(UUID companyId){
-        return restClient.get().uri("/companies/{companyId}",companyId)
+        return restClient.get().uri("/api/v1/companies/{companyId}",companyId)
                 .retrieve().body(OrganizationValidationResponse.class);
 
     }
