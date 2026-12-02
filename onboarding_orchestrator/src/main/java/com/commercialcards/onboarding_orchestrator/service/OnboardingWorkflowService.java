@@ -112,23 +112,14 @@ public class OnboardingWorkflowService {
             throw new OnboardingWorkflowNotFoundException("workflow not found");
     }
 
+    @Transactional
     public OnboardingWorkflowResponse cancelWorkflow(UUID workflowId) {
 
         Optional<OnboardingWorkflow> cancelId = onboardingWorkflowRepository.findById(workflowId);
         if(cancelId.isPresent()){
-            if(cancelId.get().getOnboardingStatus()!=OnboardingStatus.ONBOARDED &&
-                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.FAILED &&
-                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.COMPANY_INVALID &&
-                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.CANCELLED) {
                 cancelId.get().transitionTo(OnboardingStatus.CANCELLED);
-            }
-            else
-                throw new OnboardingWorkflowNotFoundException("Workflow Trasnition is incorrect");
-
-            return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(cancelId.get());
+                return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(cancelId.get());
         }else
             throw new OnboardingWorkflowNotFoundException("workflow not found");
-
-
     }
 }
