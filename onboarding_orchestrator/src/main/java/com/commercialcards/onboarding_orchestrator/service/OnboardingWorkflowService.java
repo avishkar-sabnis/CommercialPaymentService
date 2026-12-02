@@ -95,9 +95,7 @@ public class OnboardingWorkflowService {
             OnboardingWorkflowResponse onboardingWorkflowResponse = updateStatusToValidatingCompany(workflowId);
             boolean isValid =
                     onboardingWorkflowResponse.getCompanyRegistrationNumber().length() >= 5;
-            OnboardingWorkflowResponse companyValid = isCompanyValid(workflowId, isValid);
-            OnboardingWorkflow save = onboardingWorkflowRepository.save(workflow.get());
-            return companyValid;
+            return isCompanyValid(workflowId, isValid);
         }
         else
             throw new OnboardingWorkflowNotFoundException("workflow does not exist");
