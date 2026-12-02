@@ -118,9 +118,9 @@ public class OnboardingWorkflowService {
 
         Optional<OnboardingWorkflow> cancelId = onboardingWorkflowRepository.findById(workflowId);
         if(cancelId.isPresent()){
-            if(cancelId.get().getOnboardingStatus()!=OnboardingStatus.ONBOARDED ||
-                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.FAILED ||
-                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.COMPANY_INVALID ||
+            if(cancelId.get().getOnboardingStatus()!=OnboardingStatus.ONBOARDED &&
+                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.FAILED &&
+                    cancelId.get().getOnboardingStatus()!=OnboardingStatus.COMPANY_INVALID &&
                     cancelId.get().getOnboardingStatus()!=OnboardingStatus.CANCELLED) {
                 onboardingWorkflow.transitionTo(OnboardingStatus.CANCELLED);
             }

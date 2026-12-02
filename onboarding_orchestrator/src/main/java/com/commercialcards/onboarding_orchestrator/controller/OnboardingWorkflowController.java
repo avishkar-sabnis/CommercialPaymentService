@@ -72,7 +72,7 @@ public class OnboardingWorkflowController {
     }
 
     @PatchMapping("/{workflowId}/cancel")
-    public ResponseEntity<OnboardingWorkflowResponse> cancelWorkflow(@RequestParam UUID workflowId){
+    public ResponseEntity<OnboardingWorkflowResponse> cancelWorkflow(@PathVariable UUID workflowId){
         OnboardingWorkflowResponse cancelledWorkflow = onboardingWorkflowService.cancelWorkflow(workflowId);
         return new ResponseEntity<>(cancelledWorkflow, HttpStatus.OK);
     }
