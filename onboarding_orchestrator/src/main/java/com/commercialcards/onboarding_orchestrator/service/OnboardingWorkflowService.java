@@ -18,11 +18,9 @@ import java.util.UUID;
 public class OnboardingWorkflowService {
 
     private final OnboardingWorkflowRepository onboardingWorkflowRepository;
-    private final OnboardingWorkflow onboardingWorkflow;
 
-    public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository, OnboardingWorkflow onboardingWorkflow) {
+    public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository) {
         this.onboardingWorkflowRepository = onboardingWorkflowRepository;
-        this.onboardingWorkflow = onboardingWorkflow;
     }
 
     @Transactional
@@ -122,7 +120,7 @@ public class OnboardingWorkflowService {
                     cancelId.get().getOnboardingStatus()!=OnboardingStatus.FAILED &&
                     cancelId.get().getOnboardingStatus()!=OnboardingStatus.COMPANY_INVALID &&
                     cancelId.get().getOnboardingStatus()!=OnboardingStatus.CANCELLED) {
-                onboardingWorkflow.transitionTo(OnboardingStatus.CANCELLED);
+                cancelId.get().transitionTo(OnboardingStatus.CANCELLED);
             }
             else
                 throw new OnboardingWorkflowNotFoundException("Workflow Trasnition is incorrect");
