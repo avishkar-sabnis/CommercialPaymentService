@@ -32,11 +32,11 @@ public class OrganizationValidationResponse {
         this.companyName = companyName;
     }
 
-    public String getCompanyRegistrationNumber() {
+    public String getRegistrationNumber() {
         return registrationNumber;
     }
 
-    public void setCompanyRegistrationNumber(String registrationNumber) {
+    public void setRegistrationNumber(String registrationNumber) {
         this.registrationNumber = registrationNumber;
     }
 
