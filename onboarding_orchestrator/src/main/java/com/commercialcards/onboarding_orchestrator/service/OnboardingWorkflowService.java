@@ -1,125 +1,121 @@
 package com.commercialcards.onboarding_orchestrator.service;
 
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
-import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowRequest;
-import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowResponse;
-import com.commercialcards.onboarding_orchestrator.dto.WorkflowFetchResponse;
+import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflowHistory;
+import com.commercialcards.onboarding_orchestrator.dto.*;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowNotFoundException;
 import com.commercialcards.onboarding_orchestrator.mapper.OnboardingWorkflowReqMapper;
+import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowHistoryRepository;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 @Service
 public class OnboardingWorkflowService {
-
+    private static final int MAX_PAGE_SIZE = 100;
     private final OnboardingWorkflowRepository onboardingWorkflowRepository;
+    private final OnboardingWorkflowHistoryRepository historyRepository;
 
-    public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository) {
+    public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository,
+                                     OnboardingWorkflowHistoryRepository historyRepository) {
         this.onboardingWorkflowRepository = onboardingWorkflowRepository;
+        this.historyRepository = historyRepository;
     }
 
     @Transactional
-    public OnboardingWorkflowResponse saveOnboardingWorkflow(OnboardingWorkflowRequest onboardingWorkflowRequest) {
-        OnboardingWorkflow onboardingWorkflows= OnboardingWorkflowReqMapper.getOnboardingWorkflowRequest(onboardingWorkflowRequest);
-        OnboardingWorkflow onboardingWorkflow1 = onboardingWorkflowRepository.save(onboardingWorkflows);
-        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(onboardingWorkflow1);
+    public OnboardingWorkflowResponse saveOnboardingWorkflow(OnboardingWorkflowRequest request) {
+        OnboardingWorkflow workflow = OnboardingWorkflowReqMapper.getOnboardingWorkflowRequest(request);
+        OnboardingWorkflow saved = onboardingWorkflowRepository.save(workflow);
+        recordStatusChange(saved, null, saved.getOnboardingStatus());
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(saved);
     }
 
     @Transactional(readOnly = true)
     public OnboardingWorkflowResponse findWorkflowById(UUID workflowId) {
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(findWorkflowOrThrow(workflowId));
+    }
 
-        Optional<OnboardingWorkflow> workflow = onboardingWorkflowRepository.findById(workflowId);
-        if(workflow.isPresent()) {
-            OnboardingWorkflow workflow1 = workflow.get();
-            return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow1);
-        } else
-            throw new OnboardingWorkflowNotFoundException("Workflow Does Not Exists");
-
+    @Transactional(readOnly = true)
+    public Page<OnboardingWorkflowResponse> fetchAllWorkflows(int page, int size, OnboardingStatus status) {
+        if (page < 0) throw new IllegalArgumentException("Page index cannot be negative");
+        if (size < 1 || size > MAX_PAGE_SIZE) throw new IllegalArgumentException("Page size must be between 1 and " + MAX_PAGE_SIZE);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<OnboardingWorkflow> result = status == null
+                ? onboardingWorkflowRepository.findAll(pageable)
+                : onboardingWorkflowRepository.findAllByOnboardingStatus(status, pageable);
+        return result.map(OnboardingWorkflowReqMapper::getOnboardingWorkflowResponse);
     }
 
     @Transactional
     public OnboardingWorkflowResponse updateWorkflowStatus(UUID workflowId, OnboardingStatus newStatus) {
-
-        Optional<OnboardingWorkflow> workflow = onboardingWorkflowRepository.findById(workflowId);
-        if(workflow.isPresent()){
-            workflow.get().transitionTo(newStatus);
-        }else{
-            throw new OnboardingWorkflowNotFoundException("Workflow Does Not Exists");
-        }
-        OnboardingWorkflow savedWorkflow = onboardingWorkflowRepository.save(workflow.get());
-        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(savedWorkflow);
+        OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
+        changeWorkflowStatus(workflow, newStatus);
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
     }
 
     @Transactional
     public OnboardingWorkflowResponse updateStatusToValidatingCompany(UUID workflowId) {
-
-        Optional<OnboardingWorkflow> workflow = onboardingWorkflowRepository.findById(workflowId);
-        if(workflow.isPresent()){
-            workflow.get().transitionTo(OnboardingStatus.VALIDATING_COMPANY);
-        }else{
-            throw new OnboardingWorkflowNotFoundException("Workflow Does Not Exists");
-        }
-        OnboardingWorkflow savedWorkflow = onboardingWorkflowRepository.save(workflow.get());
-        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(savedWorkflow);
+        OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
+        changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
     }
 
     @Transactional
-    public OnboardingWorkflowResponse isCompanyValid(
-            UUID workflowId, boolean isCompanyValid) {
-        Optional<OnboardingWorkflow> workflow =
-                onboardingWorkflowRepository.findById(workflowId);
-        if (workflow.isEmpty()) {
-            throw new OnboardingWorkflowNotFoundException(
-                    "Workflow Does Not Exists");
-        }
-        if (isCompanyValid) {
-            workflow.get().transitionTo(OnboardingStatus.PROCESSING);
-        } else {
-            workflow.get().transitionTo(OnboardingStatus.COMPANY_INVALID);
-        }
-
-        OnboardingWorkflow savedWorkflow =
-                onboardingWorkflowRepository.save(workflow.get());
-        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(savedWorkflow);
+    public OnboardingWorkflowResponse isCompanyValid(UUID workflowId, boolean isCompanyValid) {
+        OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
+        changeWorkflowStatus(workflow, isCompanyValid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
     }
 
     @Transactional
-    public OnboardingWorkflowResponse validateCompanyWorkflow(UUID workflowId){
-        Optional<OnboardingWorkflow> workflow =
-                onboardingWorkflowRepository.findById(workflowId);
-        if(workflow.isPresent()) {
-            OnboardingWorkflowResponse onboardingWorkflowResponse = updateStatusToValidatingCompany(workflowId);
-            boolean isValid =
-                    onboardingWorkflowResponse.getCompanyRegistrationNumber().length() >= 5;
-            return isCompanyValid(workflowId, isValid);
-        }
-        else
-            throw new OnboardingWorkflowNotFoundException("workflow does not exist");
+    public OnboardingWorkflowResponse validateCompanyWorkflow(UUID workflowId) {
+        OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
+        changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
+        boolean valid = workflow.getcompanyRegistrationNumber().length() >= 5;
+        changeWorkflowStatus(workflow, valid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
     }
 
     @Transactional(readOnly = true)
     public WorkflowFetchResponse fetchWorkflowStatus(UUID workflowId) {
-
-        Optional<OnboardingWorkflow> byId = onboardingWorkflowRepository.findById(workflowId);
-        if(byId.isPresent()){
-            return OnboardingWorkflowReqMapper.getWorkflowFetchResponseMapper(byId.get());
-        }else
-            throw new OnboardingWorkflowNotFoundException("workflow not found");
+        return OnboardingWorkflowReqMapper.getWorkflowFetchResponseMapper(findWorkflowOrThrow(workflowId));
     }
 
     @Transactional
     public OnboardingWorkflowResponse cancelWorkflow(UUID workflowId) {
+        OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
+        changeWorkflowStatus(workflow, OnboardingStatus.CANCELLED);
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
+    }
 
-        Optional<OnboardingWorkflow> cancelId = onboardingWorkflowRepository.findById(workflowId);
-        if(cancelId.isPresent()){
-                cancelId.get().transitionTo(OnboardingStatus.CANCELLED);
-                return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(cancelId.get());
-        }else
-            throw new OnboardingWorkflowNotFoundException("workflow not found");
+    @Transactional(readOnly = true)
+    public List<OnboardingWorkflowHistoryResponse> fetchWorkflowHistory(UUID workflowId) {
+        if (!onboardingWorkflowRepository.existsById(workflowId))
+            throw new OnboardingWorkflowNotFoundException("Workflow Does Not Exists");
+        return historyRepository.findByWorkflowIdOrderByChangedAtAsc(workflowId).stream()
+                .map(h -> new OnboardingWorkflowHistoryResponse(h.getHistoryId(), h.getWorkflowId(),
+                        h.getPreviousStatus(), h.getNewStatus(), h.getChangedAt()))
+                .toList();
+    }
+
+    private OnboardingWorkflow findWorkflowOrThrow(UUID workflowId) {
+        return onboardingWorkflowRepository.findById(workflowId)
+                .orElseThrow(() -> new OnboardingWorkflowNotFoundException("Workflow Does Not Exists"));
+    }
+
+    private void changeWorkflowStatus(OnboardingWorkflow workflow, OnboardingStatus next) {
+        OnboardingStatus previous = workflow.getOnboardingStatus();
+        workflow.transitionTo(next);
+        historyRepository.save(new OnboardingWorkflowHistory(workflow.getWorkflowId(), previous, next));
+    }
+
+    private void recordStatusChange(OnboardingWorkflow workflow, OnboardingStatus previous, OnboardingStatus next) {
+        historyRepository.save(new OnboardingWorkflowHistory(workflow.getWorkflowId(), previous, next));
     }
 }

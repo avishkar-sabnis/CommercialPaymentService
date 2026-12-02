@@ -1,22 +1,19 @@
 package com.commercialcards.onboarding_orchestrator.controller;
 
-import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
-import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowRequest;
-import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowResponse;
-import com.commercialcards.onboarding_orchestrator.dto.WorkflowFetchResponse;
+import com.commercialcards.onboarding_orchestrator.dto.*;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.service.OnboardingWorkflowService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/onboarding")
 public class OnboardingWorkflowController {
-
     private final OnboardingWorkflowService onboardingWorkflowService;
 
     public OnboardingWorkflowController(OnboardingWorkflowService onboardingWorkflowService) {
@@ -24,57 +21,57 @@ public class OnboardingWorkflowController {
     }
 
     @PostMapping("/saveWorkflow")
-    ResponseEntity<OnboardingWorkflowResponse> saveOnboardingWorkflow(@Valid @RequestBody OnboardingWorkflowRequest onboardingWorkflowRequest){
-
-        OnboardingWorkflowResponse workflow = onboardingWorkflowService.saveOnboardingWorkflow(onboardingWorkflowRequest);
-        return new ResponseEntity<>(workflow,HttpStatus.CREATED);
-
+    ResponseEntity<OnboardingWorkflowResponse> saveOnboardingWorkflow(@Valid @RequestBody OnboardingWorkflowRequest request) {
+        return new ResponseEntity<>(onboardingWorkflowService.saveOnboardingWorkflow(request), HttpStatus.CREATED);
     }
+
     @GetMapping("/findWorkflowById/{onboardingWorkflow}")
-    ResponseEntity<OnboardingWorkflowResponse> findWorkflowById(@PathVariable UUID onboardingWorkflow){
-        OnboardingWorkflowResponse workflow = onboardingWorkflowService.findWorkflowById(onboardingWorkflow);
-        return new ResponseEntity<>(workflow,HttpStatus.OK);
+    ResponseEntity<OnboardingWorkflowResponse> findWorkflowById(@PathVariable UUID onboardingWorkflow) {
+        return new ResponseEntity<>(onboardingWorkflowService.findWorkflowById(onboardingWorkflow), HttpStatus.OK);
+    }
+
+    @GetMapping("/workflows")
+    public ResponseEntity<Page<OnboardingWorkflowResponse>> fetchAllWorkflows(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) OnboardingStatus status) {
+        return ResponseEntity.ok(onboardingWorkflowService.fetchAllWorkflows(page, size, status));
     }
 
     @PatchMapping("/updateWorkflow")
-    public ResponseEntity<OnboardingWorkflowResponse> updateOnboardingWorkflowResponse(@RequestParam UUID workflowId
-            ,@RequestParam OnboardingStatus newStatus){
-
-        OnboardingWorkflowResponse updatedWorkflowResponse = onboardingWorkflowService.updateWorkflowStatus(workflowId,newStatus);
-        return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
-
+    public ResponseEntity<OnboardingWorkflowResponse> updateOnboardingWorkflowResponse(
+            @RequestParam UUID workflowId, @RequestParam OnboardingStatus newStatus) {
+        return new ResponseEntity<>(onboardingWorkflowService.updateWorkflowStatus(workflowId, newStatus), HttpStatus.OK);
     }
 
     @PatchMapping("/validateCompany")
-    public ResponseEntity<OnboardingWorkflowResponse> validateCompany(@RequestParam UUID workflowId){
-        OnboardingWorkflowResponse updatedWorkflowResponse = onboardingWorkflowService.updateStatusToValidatingCompany(workflowId);
-        return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
+    public ResponseEntity<OnboardingWorkflowResponse> validateCompany(@RequestParam UUID workflowId) {
+        return new ResponseEntity<>(onboardingWorkflowService.updateStatusToValidatingCompany(workflowId), HttpStatus.OK);
     }
 
     @PatchMapping("/completeCompanyValidation")
-    public ResponseEntity<OnboardingWorkflowResponse> completeCompanyValidation(@RequestParam UUID workflowId,
-                                                                                @RequestParam boolean isCompanyValid){
-        OnboardingWorkflowResponse updatedWorkflowResponse = onboardingWorkflowService.isCompanyValid(workflowId,isCompanyValid);
-        return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
-
+    public ResponseEntity<OnboardingWorkflowResponse> completeCompanyValidation(
+            @RequestParam UUID workflowId, @RequestParam boolean isCompanyValid) {
+        return new ResponseEntity<>(onboardingWorkflowService.isCompanyValid(workflowId, isCompanyValid), HttpStatus.OK);
     }
 
     @PatchMapping("/validateCompanyWorkflow")
-    public ResponseEntity<OnboardingWorkflowResponse> checkIfCompanyIsValid(@RequestParam UUID workflowId){
-        OnboardingWorkflowResponse updatedWorkflowResponse = onboardingWorkflowService.validateCompanyWorkflow(workflowId);
-        return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
+    public ResponseEntity<OnboardingWorkflowResponse> checkIfCompanyIsValid(@RequestParam UUID workflowId) {
+        return new ResponseEntity<>(onboardingWorkflowService.validateCompanyWorkflow(workflowId), HttpStatus.OK);
     }
 
     @GetMapping("/{workflowId}/status")
-    public ResponseEntity<WorkflowFetchResponse> fetchWorkflowStatus(@PathVariable UUID workflowId){
-        WorkflowFetchResponse updatedWorkflowResponse = onboardingWorkflowService.fetchWorkflowStatus(workflowId);
-        return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
+    public ResponseEntity<WorkflowFetchResponse> fetchWorkflowStatus(@PathVariable UUID workflowId) {
+        return new ResponseEntity<>(onboardingWorkflowService.fetchWorkflowStatus(workflowId), HttpStatus.OK);
     }
 
     @PatchMapping("/{workflowId}/cancel")
-    public ResponseEntity<OnboardingWorkflowResponse> cancelWorkflow(@PathVariable UUID workflowId){
-        OnboardingWorkflowResponse cancelledWorkflow = onboardingWorkflowService.cancelWorkflow(workflowId);
-        return new ResponseEntity<>(cancelledWorkflow, HttpStatus.OK);
+    public ResponseEntity<OnboardingWorkflowResponse> cancelWorkflow(@PathVariable UUID workflowId) {
+        return new ResponseEntity<>(onboardingWorkflowService.cancelWorkflow(workflowId), HttpStatus.OK);
     }
 
+    @GetMapping("/{workflowId}/history")
+    public ResponseEntity<List<OnboardingWorkflowHistoryResponse>> fetchWorkflowHistory(@PathVariable UUID workflowId) {
+        return ResponseEntity.ok(onboardingWorkflowService.fetchWorkflowHistory(workflowId));
+    }
 }
