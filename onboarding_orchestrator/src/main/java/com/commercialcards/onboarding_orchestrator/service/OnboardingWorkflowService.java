@@ -3,6 +3,7 @@ package com.commercialcards.onboarding_orchestrator.service;
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
 import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowRequest;
 import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowResponse;
+import com.commercialcards.onboarding_orchestrator.dto.WorkflowFetchResponse;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowNotFoundException;
 import com.commercialcards.onboarding_orchestrator.mapper.OnboardingWorkflowReqMapper;
@@ -102,4 +103,12 @@ public class OnboardingWorkflowService {
     }
 
 
+    public WorkflowFetchResponse fetchWorkflowStatus(UUID workflowId) {
+
+        Optional<OnboardingWorkflow> byId = onboardingWorkflowRepository.findById(workflowId);
+        if(byId.isPresent()){
+            return OnboardingWorkflowReqMapper.getWorkflowFetchResponseMapper(byId.get());
+        }else
+            throw new OnboardingWorkflowNotFoundException("workflow not found");
+    }
 }

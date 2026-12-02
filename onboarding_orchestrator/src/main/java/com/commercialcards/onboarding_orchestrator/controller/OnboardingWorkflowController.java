@@ -3,6 +3,7 @@ package com.commercialcards.onboarding_orchestrator.controller;
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
 import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowRequest;
 import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowResponse;
+import com.commercialcards.onboarding_orchestrator.dto.WorkflowFetchResponse;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.service.OnboardingWorkflowService;
 import jakarta.validation.Valid;
@@ -61,6 +62,12 @@ public class OnboardingWorkflowController {
     @PatchMapping("/validateCompanyWorkflow")
     public ResponseEntity<OnboardingWorkflowResponse> checkIfCompanyIsValid(@RequestParam UUID workflowId){
         OnboardingWorkflowResponse updatedWorkflowResponse = onboardingWorkflowService.validateCompanyWorkflow(workflowId);
+        return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
+    }
+
+    @GetMapping("/onboarding/{workflowId}/status")
+    public ResponseEntity<WorkflowFetchResponse> fetchWorkflowStatus(@RequestParam UUID workflowId){
+        WorkflowFetchResponse updatedWorkflowResponse = onboardingWorkflowService.fetchWorkflowStatus(workflowId);
         return new ResponseEntity<>(updatedWorkflowResponse, HttpStatus.OK);
     }
 
