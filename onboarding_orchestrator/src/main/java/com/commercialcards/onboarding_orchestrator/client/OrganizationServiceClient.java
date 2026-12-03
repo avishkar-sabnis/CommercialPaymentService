@@ -1,7 +1,6 @@
 package com.commercialcards.onboarding_orchestrator.client;
 
 import com.commercialcards.onboarding_orchestrator.dto.OrganizationCompanyResponse;
-import com.commercialcards.organization_service.OSDto.CompanyResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -17,10 +16,10 @@ public class OrganizationServiceClient {
     }
 
     public OrganizationCompanyResponse findCompanyById(UUID companyId){
-        CompanyResponse company = restClient.get()
+        OrganizationCompanyResponse company = restClient.get()
                 .uri("/api/v1/companies/{companyId}", companyId)
                 .retrieve()
-                .body(CompanyResponse.class);
+                .body(OrganizationCompanyResponse.class);
         /*
         Dummy Company Response
         * {
@@ -43,6 +42,7 @@ public class OrganizationServiceClient {
                 company.getCompanyRegistrationNumber());
         response.setCompanyCountry(company.getCompanyCountry());
         response.setValid("ACTIVE".equals(company.getCompanyStatus()));
+        response.setCompanyStatus(company.getCompanyStatus());
 
         return response;
 
