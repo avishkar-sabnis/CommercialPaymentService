@@ -12,15 +12,13 @@ public class OrganizationCompanyResponse {
     private String companyRegistrationNumber;
     private String companyCountry;
     private String companyStatus;
-    private boolean valid;
 
-    public OrganizationCompanyResponse(UUID companyId, String companyName, String companyRegistrationNumber, String companyCountry, String companyStatus, boolean valid) {
+    public OrganizationCompanyResponse(UUID companyId, String companyName, String companyRegistrationNumber, String companyCountry, String companyStatus) {
         this.companyId = companyId;
         this.companyName = companyName;
         this.companyRegistrationNumber = companyRegistrationNumber;
         this.companyCountry = companyCountry;
         this.companyStatus = companyStatus;
-        this.valid = valid;
     }
 
     public OrganizationCompanyResponse() {
@@ -66,11 +64,4 @@ public class OrganizationCompanyResponse {
         this.companyStatus = companyStatus;
     }
 
-    public boolean getValid() {
-        return valid;
-    }
-
-    public void setValid(boolean valid) {
-        this.valid = valid;
-    }
 }
