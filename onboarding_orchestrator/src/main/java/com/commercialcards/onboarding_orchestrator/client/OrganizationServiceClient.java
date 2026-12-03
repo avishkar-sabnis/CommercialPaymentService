@@ -1,6 +1,8 @@
 package com.commercialcards.onboarding_orchestrator.client;
 
 import com.commercialcards.onboarding_orchestrator.dto.OrganizationValidationResponse;
+import com.commercialcards.organization_service.OSDto.CompanyResponse;
+import com.commercialcards.organization_service.OSEnum.CompanyStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -16,8 +18,35 @@ public class OrganizationServiceClient {
     }
 
     public OrganizationValidationResponse findCompanyById(UUID companyId){
-        return restClient.get().uri("/api/v1/companies/{companyId}",companyId)
-                .retrieve().body(OrganizationValidationResponse.class);
+        CompanyResponse company = restClient.get()
+                .uri("/api/v1/companies/{companyId}", companyId)
+                .retrieve()
+                .body(CompanyResponse.class);
+        /*
+        Dummy Company Response
+        * {
+              "companyId": "123",
+              "companyName": "ABC Technologies",
+              "companyRegistrationNumber": "REG12345",
+              "companyCountry": "IN",
+              "companyStatus": "ACTIVE"
+            }
+        *
+        * */
+
+
+        OrganizationValidationResponse response =
+                new OrganizationValidationResponse();
+
+        response.setCompanyId(company.getCompanyId());
+        response.setCompanyName(company.getCompanyName());
+        response.setRegistrationNumber(
+                company.getCompanyRegistrationNumber());
+        response.setCountry(company.getCompanyCountry());
+        response.setValid(
+                company.getCompanyStatus() == CompanyStatus.ACTIVE);
+
+        return response;
 
     }
 }
