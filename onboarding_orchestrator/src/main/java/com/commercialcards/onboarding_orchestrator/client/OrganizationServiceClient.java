@@ -1,8 +1,7 @@
 package com.commercialcards.onboarding_orchestrator.client;
 
-import com.commercialcards.onboarding_orchestrator.dto.OrganizationValidationResponse;
+import com.commercialcards.onboarding_orchestrator.dto.OrganizationCompanyResponse;
 import com.commercialcards.organization_service.OSDto.CompanyResponse;
-import com.commercialcards.organization_service.OSEnum.CompanyStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -17,7 +16,7 @@ public class OrganizationServiceClient {
         this.restClient = restClient;
     }
 
-    public OrganizationValidationResponse findCompanyById(UUID companyId){
+    public OrganizationCompanyResponse findCompanyById(UUID companyId){
         CompanyResponse company = restClient.get()
                 .uri("/api/v1/companies/{companyId}", companyId)
                 .retrieve()
@@ -35,16 +34,15 @@ public class OrganizationServiceClient {
         * */
 
 
-        OrganizationValidationResponse response =
-                new OrganizationValidationResponse();
+        OrganizationCompanyResponse response =
+                new OrganizationCompanyResponse();
 
         response.setCompanyId(company.getCompanyId());
         response.setCompanyName(company.getCompanyName());
-        response.setRegistrationNumber(
+        response.setCompanyRegistrationNumber(
                 company.getCompanyRegistrationNumber());
-        response.setCountry(company.getCompanyCountry());
-        response.setValid(
-                company.getCompanyStatus() == CompanyStatus.ACTIVE);
+        response.setCompanyCountry(company.getCompanyCountry());
+        response.setValid("ACTIVE".equals(company.getCompanyStatus()));
 
         return response;
 

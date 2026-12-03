@@ -10,8 +10,18 @@ public class OrganizationCompanyResponse {
     private UUID companyId;
     private String companyName;
     private String companyRegistrationNumber;
-    private String country;
-    private OnboardingStatus onboardingStatus;
+    private String companyCountry;
+    private String companyStatus;
+    private boolean valid;
+
+    public OrganizationCompanyResponse(UUID companyId, String companyName, String companyRegistrationNumber, String companyCountry, String companyStatus, boolean valid) {
+        this.companyId = companyId;
+        this.companyName = companyName;
+        this.companyRegistrationNumber = companyRegistrationNumber;
+        this.companyCountry = companyCountry;
+        this.companyStatus = companyStatus;
+        this.valid = valid;
+    }
 
     public OrganizationCompanyResponse() {
     }
@@ -40,27 +50,27 @@ public class OrganizationCompanyResponse {
         this.companyRegistrationNumber = companyRegistrationNumber;
     }
 
-    public String getCountry() {
-        return country;
+    public String getCompanyCountry() {
+        return companyCountry;
     }
 
-    public void setCountry(String country) {
-        this.country = country;
+    public void setCompanyCountry(String companyCountry) {
+        this.companyCountry = companyCountry;
     }
 
-    public OnboardingStatus getOnboardingStatus() {
-        return onboardingStatus;
+    public String getCompanyStatus() {
+        return companyStatus;
     }
 
-    public void setOnboardingStatus(OnboardingStatus onboardingStatus) {
-        this.onboardingStatus = onboardingStatus;
+    public void setCompanyStatus(String companyStatus) {
+        this.companyStatus = companyStatus;
     }
 
-    public OrganizationCompanyResponse(UUID companyId, String companyName, String companyRegistrationNumber, String country, OnboardingStatus onboardingStatus) {
-        this.companyId = companyId;
-        this.companyName = companyName;
-        this.companyRegistrationNumber = companyRegistrationNumber;
-        this.country = country;
-        this.onboardingStatus = onboardingStatus;
+    public boolean getValid() {
+        return valid;
+    }
+
+    public void setValid(boolean valid) {
+        this.valid = valid;
     }
 }
