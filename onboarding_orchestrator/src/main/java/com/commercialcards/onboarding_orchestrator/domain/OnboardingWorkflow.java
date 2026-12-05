@@ -20,6 +20,11 @@ public class OnboardingWorkflow {
     @Column(name = "workflowId", nullable = false)
     private UUID workflowId;
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "companyId", nullable = false)
+    private UUID companyId;
+
     @NotBlank(message = "Company name cannot be blank")
     @Size(max = 100, message = "Company name cannot exceed 100 characters")
     @Column(name = "companyName", nullable = false, length = 100)
@@ -65,8 +70,9 @@ public class OnboardingWorkflow {
         this.updatedDate = Instant.now();
     }
 
-    public OnboardingWorkflow(UUID workflowId, String companyName, String companyRegistrationNumber, String country, OnboardingStatus onboardingStatus, Instant createdDate, Instant updatedDate) {
+    public OnboardingWorkflow(UUID workflowId, UUID companyId, String companyName, String companyRegistrationNumber, String country, OnboardingStatus onboardingStatus, Instant createdDate, Instant updatedDate) {
         this.workflowId = workflowId;
+        this.companyId = companyId;
         this.companyName = companyName;
         this.companyRegistrationNumber = companyRegistrationNumber;
         this.country = country;
@@ -83,6 +89,14 @@ public class OnboardingWorkflow {
         this.workflowId = workflowId;
     }
 
+    public UUID getCompanyId() {
+        return companyId;
+    }
+
+    public void setCompanyId(UUID companyId) {
+        this.companyId = companyId;
+    }
+
     public String getCompanyName() {
         return companyName;
     }
@@ -91,11 +105,11 @@ public class OnboardingWorkflow {
         this.companyName = companyName;
     }
 
-    public String getcompanyRegistrationNumber() {
+    public String getCompanyRegistrationNumber() {
         return companyRegistrationNumber;
     }
 
-    public void setcompanyRegistrationNumber(String companyRegistrationNumber) {
+    public void setCompanyRegistrationNumber(String companyRegistrationNumber) {
         this.companyRegistrationNumber = companyRegistrationNumber;
     }
 
@@ -111,19 +125,23 @@ public class OnboardingWorkflow {
         return onboardingStatus;
     }
 
-    public Instant getcreatedDate() {
+    public void setOnboardingStatus(OnboardingStatus onboardingStatus) {
+        this.onboardingStatus = onboardingStatus;
+    }
+
+    public Instant getCreatedDate() {
         return createdDate;
     }
 
-    public void setcreatedDate(Instant createdDate) {
+    public void setCreatedDate(Instant createdDate) {
         this.createdDate = createdDate;
     }
 
-    public Instant getupdatedDate() {
+    public Instant getUpdatedDate() {
         return updatedDate;
     }
 
-    public void setupdatedDate(Instant updatedDate) {
+    public void setUpdatedDate(Instant updatedDate) {
         this.updatedDate = updatedDate;
     }
 

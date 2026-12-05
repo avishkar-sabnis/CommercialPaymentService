@@ -1,12 +1,22 @@
 package com.commercialcards.onboarding_orchestrator.dto;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.UUID;
+
 
 public class OnboardingWorkflowRequest {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "companyId", nullable = false)
+    private UUID companyId;
 
     @NotBlank(message = "Company name cannot be blank")
     @Size(max = 100, message = "Company name cannot exceed 100 characters")
@@ -24,13 +34,22 @@ public class OnboardingWorkflowRequest {
     )
     private String country;
 
-    public OnboardingWorkflowRequest() {
-    }
-
-    public OnboardingWorkflowRequest(String companyName, String companyRegistrationNumber, String country) {
+    public OnboardingWorkflowRequest(UUID companyId, String companyName, String companyRegistrationNumber, String country) {
+        this.companyId = companyId;
         this.companyName = companyName;
         this.companyRegistrationNumber = companyRegistrationNumber;
         this.country = country;
+    }
+
+    public OnboardingWorkflowRequest() {
+    }
+
+    public UUID getCompanyId() {
+        return companyId;
+    }
+
+    public void setCompanyId(UUID companyId) {
+        this.companyId = companyId;
     }
 
     public String getCompanyName() {

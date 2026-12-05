@@ -11,28 +11,29 @@ public class OnboardingWorkflowReqMapper {
 
         OnboardingWorkflowResponse onboardingWorkflowResponse = new OnboardingWorkflowResponse();
         onboardingWorkflowResponse.setOnboardingStatus(onboardingWorkflow.getOnboardingStatus());
-        onboardingWorkflowResponse.setCreatedDate(onboardingWorkflow.getcreatedDate());
-        onboardingWorkflowResponse.setUpdatedDate(onboardingWorkflow.getupdatedDate());
+        onboardingWorkflowResponse.setCreatedDate(onboardingWorkflow.getCreatedDate());
+        onboardingWorkflowResponse.setUpdatedDate(onboardingWorkflow.getUpdatedDate());
         onboardingWorkflowResponse.setWorkflowId(onboardingWorkflow.getWorkflowId());
         onboardingWorkflowResponse.setCompanyName(
                 onboardingWorkflow.getCompanyName());
 
         onboardingWorkflowResponse.setCompanyRegistrationNumber(
-                onboardingWorkflow.getcompanyRegistrationNumber());
+                onboardingWorkflow.getCompanyRegistrationNumber());
 
         onboardingWorkflowResponse.setCountry(
                 onboardingWorkflow.getCountry());
         
         return onboardingWorkflowResponse;
     }
-    public static OnboardingWorkflow getOnboardingWorkflowRequest(OnboardingWorkflowRequest onboardingWorkflow){
+    public static OnboardingWorkflow getOnboardingWorkflowRequest(OnboardingWorkflowRequest onboardingWorkflowRequest){
 
-        OnboardingWorkflow onboardingWorkflows = new OnboardingWorkflow();
+        OnboardingWorkflow onboardingWorkflows= new OnboardingWorkflow();
         onboardingWorkflows.setCompanyName(
-                onboardingWorkflow.getCompanyName());
+                onboardingWorkflowRequest.getCompanyName());
         onboardingWorkflows.setCountry(
-                onboardingWorkflow.getCountry());
-        onboardingWorkflows.setcompanyRegistrationNumber(onboardingWorkflow.getCompanyRegistrationNumber());
+                onboardingWorkflowRequest.getCountry());
+        onboardingWorkflows.setCompanyRegistrationNumber(onboardingWorkflowRequest.getCompanyRegistrationNumber());
+        onboardingWorkflows.setCompanyId(onboardingWorkflowRequest.getCompanyId());
 
         return onboardingWorkflows;
     }
@@ -41,7 +42,7 @@ public class OnboardingWorkflowReqMapper {
 
         WorkflowFetchResponse workflowFetchResponse = new WorkflowFetchResponse();
         workflowFetchResponse.setOnboardingStatus(onboardingWorkflow.getOnboardingStatus());
-        workflowFetchResponse.setUpdatedDate(onboardingWorkflow.getupdatedDate());
+        workflowFetchResponse.setUpdatedDate(onboardingWorkflow.getUpdatedDate());
         workflowFetchResponse.setWorkflowId(onboardingWorkflow.getWorkflowId());
 
         return workflowFetchResponse;
