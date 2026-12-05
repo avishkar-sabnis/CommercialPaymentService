@@ -2,6 +2,7 @@ package com.commercialcards.onboarding_orchestrator.client;
 
 import com.commercialcards.onboarding_orchestrator.dto.OrganizationCompanyResponse;
 import com.commercialcards.onboarding_orchestrator.dto.OrganizationValidationResponse;
+import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowValidationException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -10,7 +11,7 @@ import java.util.UUID;
 @Component
 public class OrganizationServiceClient {
 
-    RestClient restClient;
+    private final RestClient restClient;
 
     public OrganizationServiceClient(RestClient restClient) {
         this.restClient = restClient;
@@ -34,8 +35,16 @@ public class OrganizationServiceClient {
         * */
 
 
-        OrganizationValidationResponse response =
-                new OrganizationValidationResponse();
+        if(company==null)
+            throw new OnboardingWorkflowValidationException("Response is NULL");
+
+        OrganizationValidationResponse response = getOrganizationValidationResponse(company);
+        return response;
+
+    }
+
+    private static OrganizationValidationResponse getOrganizationValidationResponse(OrganizationCompanyResponse company) {
+        OrganizationValidationResponse response = new OrganizationValidationResponse();
 
         response.setCompanyId(company.getCompanyId());
         response.setCompanyName(company.getCompanyName());
@@ -44,8 +53,6 @@ public class OrganizationServiceClient {
         response.setCountry(company.getCompanyCountry());
         response.setValid("ACTIVE".equals(company.getCompanyStatus()));     //set company status to active if company status is valid
         response.setOnboardingStatus(company.getCompanyStatus());
-
         return response;
-
     }
 }

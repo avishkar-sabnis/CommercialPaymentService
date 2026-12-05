@@ -6,6 +6,7 @@ import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflowHist
 import com.commercialcards.onboarding_orchestrator.dto.*;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowNotFoundException;
+import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowValidationException;
 import com.commercialcards.onboarding_orchestrator.mapper.OnboardingWorkflowReqMapper;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowHistoryRepository;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowRepository;
@@ -83,6 +84,8 @@ public class OnboardingWorkflowService {
         changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
 
         OrganizationValidationResponse response = organizationServiceClient.findCompanyById(workflow.getCompanyId());
+        if(response==null)
+            throw new OnboardingWorkflowValidationException("Company Not Found");
         boolean responseIsValid = response.isValid();
         changeWorkflowStatus(workflow, responseIsValid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
         return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);

@@ -18,4 +18,9 @@ public class GlobalHandlerException {
         return new ResponseEntity<>(onboardingTransitionException, HttpStatus.NOT_FOUND);
     }
 
+    @ExceptionHandler(OnboardingWorkflowValidationException.class)
+    public ResponseEntity<OnboardingWorkflowValidationException> onboardingWorkflowValidationExceptionResponseEntity(OnboardingWorkflowValidationException onboardingWorkflowValidationException){
+        return new ResponseEntity<>(onboardingWorkflowValidationException,HttpStatus.NOT_FOUND);
+    }
+
 }
