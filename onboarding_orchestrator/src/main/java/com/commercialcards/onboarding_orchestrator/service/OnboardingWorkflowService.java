@@ -1,5 +1,6 @@
 package com.commercialcards.onboarding_orchestrator.service;
 
+import com.commercialcards.onboarding_orchestrator.client.OrganizationServiceClient;
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflowHistory;
 import com.commercialcards.onboarding_orchestrator.dto.*;
@@ -21,11 +22,14 @@ public class OnboardingWorkflowService {
     private static final int MAX_PAGE_SIZE = 100;
     private final OnboardingWorkflowRepository onboardingWorkflowRepository;
     private final OnboardingWorkflowHistoryRepository historyRepository;
+    private final OrganizationServiceClient organizationServiceClient;
+
 
     public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository,
-                                     OnboardingWorkflowHistoryRepository historyRepository) {
+                                     OnboardingWorkflowHistoryRepository historyRepository, OrganizationServiceClient organizationServiceClient) {
         this.onboardingWorkflowRepository = onboardingWorkflowRepository;
         this.historyRepository = historyRepository;
+        this.organizationServiceClient = organizationServiceClient;
     }
 
     @Transactional
@@ -77,8 +81,10 @@ public class OnboardingWorkflowService {
     public OnboardingWorkflowResponse validateCompanyWorkflow(UUID workflowId) {
         OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
         changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
-        boolean valid = workflow.getcompanyRegistrationNumber().length() >= 5;
-        changeWorkflowStatus(workflow, valid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
+
+        OrganizationValidationResponse response = organizationServiceClient.findCompanyById(workflow.getCompanyId());
+        boolean responseIsValid = response.isValid();
+        changeWorkflowStatus(workflow, responseIsValid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
         return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
     }
 

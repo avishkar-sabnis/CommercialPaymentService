@@ -42,7 +42,7 @@ public class OrganizationServiceClient {
         response.setRegistrationNumber(
                 company.getCompanyRegistrationNumber());
         response.setCountry(company.getCompanyCountry());
-        response.setValid("ACTIVE".equals(company.getCompanyStatus()));
+        response.setValid("ACTIVE".equals(company.getCompanyStatus()));     //set company status to active if company status is valid
         response.setOnboardingStatus(company.getCompanyStatus());
 
         return response;
