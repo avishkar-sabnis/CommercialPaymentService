@@ -20,7 +20,6 @@ public class OnboardingWorkflow {
     @Column(name = "workflowId", nullable = false)
     private UUID workflowId;
 
-    @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "companyId", nullable = false)
     private UUID companyId;

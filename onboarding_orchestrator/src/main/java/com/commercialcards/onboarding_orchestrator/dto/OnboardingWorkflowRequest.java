@@ -5,6 +5,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -13,9 +14,7 @@ import java.util.UUID;
 
 public class OnboardingWorkflowRequest {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "companyId", nullable = false)
+    @NotNull(message = "Company ID is required")
     private UUID companyId;
 
     @NotBlank(message = "Company name cannot be blank")

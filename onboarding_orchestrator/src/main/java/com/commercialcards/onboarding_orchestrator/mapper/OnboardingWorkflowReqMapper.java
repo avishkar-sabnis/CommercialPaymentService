@@ -22,6 +22,7 @@ public class OnboardingWorkflowReqMapper {
 
         onboardingWorkflowResponse.setCountry(
                 onboardingWorkflow.getCountry());
+        onboardingWorkflowResponse.setCompanyId(onboardingWorkflow.getCompanyId());
         
         return onboardingWorkflowResponse;
     }

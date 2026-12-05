@@ -8,6 +8,7 @@ import java.util.UUID;
 public class OnboardingWorkflowResponse {
 
     private UUID workflowId;
+    private UUID companyId;
     private String companyName;
     private String companyRegistrationNumber;
     private String country;
@@ -18,11 +19,9 @@ public class OnboardingWorkflowResponse {
     public OnboardingWorkflowResponse() {
     }
 
-    public OnboardingWorkflowResponse(UUID workflowId, String companyName,
-                                      String companyRegistrationNumber, String country,
-                                      OnboardingStatus onboardingStatus,
-                                      Instant createdDate, Instant updatedDate) {
+    public OnboardingWorkflowResponse(UUID workflowId, UUID companyId, String companyName, String companyRegistrationNumber, String country, OnboardingStatus onboardingStatus, Instant createdDate, Instant updatedDate) {
         this.workflowId = workflowId;
+        this.companyId = companyId;
         this.companyName = companyName;
         this.companyRegistrationNumber = companyRegistrationNumber;
         this.country = country;
@@ -37,6 +36,14 @@ public class OnboardingWorkflowResponse {
 
     public void setWorkflowId(UUID workflowId) {
         this.workflowId = workflowId;
+    }
+
+    public UUID getCompanyId() {
+        return companyId;
+    }
+
+    public void setCompanyId(UUID companyId) {
+        this.companyId = companyId;
     }
 
     public String getCompanyName() {
