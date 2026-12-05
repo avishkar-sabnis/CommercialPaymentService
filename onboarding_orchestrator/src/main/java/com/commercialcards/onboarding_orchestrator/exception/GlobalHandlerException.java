@@ -29,7 +29,11 @@ public class GlobalHandlerException {
     }
     @ExceptionHandler(DownstreamServiceException.class)
     public ResponseEntity<DownstreamServiceException> downstreamServiceExceptionResponseEntity(DownstreamServiceException downstreamServiceException){
-        return new ResponseEntity<>(downstreamServiceException, HttpStatus.INTERNAL_SERVER_ERROR);
+        return new ResponseEntity<>(downstreamServiceException, HttpStatus.BAD_GATEWAY);
+    }
+    @ExceptionHandler(RestApiAccessException.class)
+    public ResponseEntity<RestApiAccessException> restApiAccessExceptionResponseEntity(RestApiAccessException restApiAccessException){
+        return new ResponseEntity<>(restApiAccessException, HttpStatus.SERVICE_UNAVAILABLE);
     }
 
 }

@@ -42,7 +42,7 @@ public class OrganizationServiceClient {
             *
             * */
             if (company == null)
-                throw new OnboardingWorkflowValidationException("Response is NULL");
+                throw new DownstreamServiceException("Response is NULL");
             return getOrganizationValidationResponse(company);
         }  catch (HttpServerErrorException e) {
             throw new DownstreamServiceException(
@@ -50,7 +50,7 @@ public class OrganizationServiceClient {
         } catch(ResourceAccessException resourceAccessException){
             throw new RestApiAccessException(
                     "Rest Service Unavailable", resourceAccessException);
-        } catch (HttpClientErrorException httpClientErrorException){
+        } catch (HttpClientErrorException.NotFound httpClientErrorException){
             throw new CompanyDoesNotExistsException(
                     "Company Does not exists", httpClientErrorException);
         }
