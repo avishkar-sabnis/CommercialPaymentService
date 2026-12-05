@@ -5,9 +5,12 @@ import com.commercialcards.onboarding_orchestrator.dto.OrganizationValidationRes
 import com.commercialcards.onboarding_orchestrator.exception.CompanyDoesNotExistsException;
 import com.commercialcards.onboarding_orchestrator.exception.DownstreamServiceException;
 import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowValidationException;
+import com.commercialcards.onboarding_orchestrator.exception.RestApiAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 import java.util.UUID;
@@ -27,7 +30,6 @@ public class OrganizationServiceClient {
                         .uri("/api/v1/companies/{companyId}", companyId)
                         .retrieve()
                         .body(OrganizationCompanyResponse.class);
-
             /*
             Dummy Company Response
             * {
@@ -39,17 +41,18 @@ public class OrganizationServiceClient {
                 }
             *
             * */
-
-
             if (company == null)
                 throw new OnboardingWorkflowValidationException("Response is NULL");
-
             return getOrganizationValidationResponse(company);
-        } catch (CompanyDoesNotExistsException e) {
-            throw new CompanyDoesNotExistsException("Internal Server Error");
-        } catch (HttpServerErrorException e) {
+        }  catch (HttpServerErrorException e) {
             throw new DownstreamServiceException(
                     "Organization Service returned HTTP 5xx", e);
+        } catch(ResourceAccessException resourceAccessException){
+            throw new RestApiAccessException(
+                    "Rest Service Unavailable", resourceAccessException);
+        } catch (HttpClientErrorException httpClientErrorException){
+            throw new CompanyDoesNotExistsException(
+                    "Company Does not exists", httpClientErrorException);
         }
 
     }

@@ -1,8 +1,7 @@
 package com.commercialcards.onboarding_orchestrator.exception;
 
 public class OnboardingWorkflowValidationException extends RuntimeException {
-    public OnboardingWorkflowValidationException(String string) {
-    }
+
 
     public OnboardingWorkflowValidationException(String message, Throwable cause) {
         super(message, cause);
