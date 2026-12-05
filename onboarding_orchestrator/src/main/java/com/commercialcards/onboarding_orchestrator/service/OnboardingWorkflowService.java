@@ -84,8 +84,6 @@ public class OnboardingWorkflowService {
         OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
         changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
         OrganizationValidationResponse response = organizationServiceClient.findCompanyById(workflow.getCompanyId());
-        if(response==null)
-            throw new CompanyDoesNotExistsException("Company Not Found");
         boolean responseIsValid = response.isValid();
         changeWorkflowStatus(workflow, responseIsValid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
         return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
