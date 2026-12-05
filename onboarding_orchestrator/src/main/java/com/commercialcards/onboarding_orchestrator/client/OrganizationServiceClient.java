@@ -17,29 +17,33 @@ public class OrganizationServiceClient {
         this.restClient = restClient;
     }
 
-    public OrganizationValidationResponse findCompanyById(UUID companyId){
-        OrganizationCompanyResponse company = restClient.get()
-                .uri("/api/v1/companies/{companyId}", companyId)
-                .retrieve()
-                .body(OrganizationCompanyResponse.class);
-        /*
-        Dummy Company Response
-        * {
-              "companyId": "123",
-              "companyName": "ABC Technologies",
-              "companyRegistrationNumber": "REG12345",
-              "companyCountry": "IN",
-              "companyStatus": "ACTIVE"
-            }
-        *
-        * */
+    public OrganizationValidationResponse findCompanyById(UUID companyId) {
+        try {
+                OrganizationCompanyResponse company = restClient.get()
+                        .uri("/api/v1/companies/{companyId}", companyId)
+                        .retrieve()
+                        .body(OrganizationCompanyResponse.class);
+
+            /*
+            Dummy Company Response
+            * {
+                  "companyId": "123",
+                  "companyName": "ABC Technologies",
+                  "companyRegistrationNumber": "REG12345",
+                  "companyCountry": "IN",
+                  "companyStatus": "ACTIVE"
+                }
+            *
+            * */
 
 
-        if(company==null)
-            throw new OnboardingWorkflowValidationException("Response is NULL");
+            if (company == null)
+                throw new OnboardingWorkflowValidationException("Response is NULL");
 
-        OrganizationValidationResponse response = getOrganizationValidationResponse(company);
-        return response;
+            return getOrganizationValidationResponse(company);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Internal Server Error");
+        }
 
     }
 

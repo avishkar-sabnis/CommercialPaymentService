@@ -33,9 +33,13 @@ public class CompanyController {
     }
 
     @GetMapping("/companies/{companyId}")
-    public ResponseEntity<CompanyResponse> findCompanyByUUID(@PathVariable UUID companyId){
-        CompanyResponse companyByUuid = companyService.findCompanyByUuid(companyId);
-        return new ResponseEntity<>(companyByUuid,HttpStatus.OK);
+    public ResponseEntity<CompanyResponse> findCompanyByUUID (@PathVariable UUID companyId) throws RuntimeException{
+        try {
+            CompanyResponse companyByUuid = companyService.findCompanyByUuid(companyId);
+            return new ResponseEntity<>(companyByUuid, HttpStatus.OK);
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Internal Server Error");
+        }
 
     }
 

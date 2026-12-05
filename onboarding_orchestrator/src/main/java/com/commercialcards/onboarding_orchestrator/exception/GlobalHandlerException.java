@@ -1,6 +1,7 @@
 package com.commercialcards.onboarding_orchestrator.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -21,6 +22,10 @@ public class GlobalHandlerException {
     @ExceptionHandler(OnboardingWorkflowValidationException.class)
     public ResponseEntity<OnboardingWorkflowValidationException> onboardingWorkflowValidationExceptionResponseEntity(OnboardingWorkflowValidationException onboardingWorkflowValidationException){
         return new ResponseEntity<>(onboardingWorkflowValidationException,HttpStatus.NOT_FOUND);
+    }
+    @ExceptionHandler(CompanyDoesNotExistsException.class)
+    public ResponseEntity<CompanyDoesNotExistsException> onboardingWorkflowValidationExceptionResponseEntity(CompanyDoesNotExistsException companyDoesNotExistsException){
+        return new ResponseEntity<>(companyDoesNotExistsException, HttpStatusCode.valueOf(404));
     }
 
 }
