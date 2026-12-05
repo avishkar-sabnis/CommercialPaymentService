@@ -20,8 +20,7 @@ public class OnboardingWorkflow {
     @Column(name = "workflowId", nullable = false)
     private UUID workflowId;
 
-    @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "companyId", nullable = false)
+    @NotNull(message = "Company ID is required")
     private UUID companyId;
 
     @NotBlank(message = "Company name cannot be blank")
