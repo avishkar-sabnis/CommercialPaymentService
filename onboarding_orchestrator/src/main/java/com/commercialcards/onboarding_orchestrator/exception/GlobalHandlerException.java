@@ -27,5 +27,9 @@ public class GlobalHandlerException {
     public ResponseEntity<CompanyDoesNotExistsException> onboardingWorkflowValidationExceptionResponseEntity(CompanyDoesNotExistsException companyDoesNotExistsException){
         return new ResponseEntity<>(companyDoesNotExistsException, HttpStatusCode.valueOf(404));
     }
+    @ExceptionHandler(DownstreamServiceException.class)
+    public ResponseEntity<DownstreamServiceException> downstreamServiceExceptionResponseEntity(DownstreamServiceException downstreamServiceException){
+        return new ResponseEntity<>(downstreamServiceException, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
 
 }

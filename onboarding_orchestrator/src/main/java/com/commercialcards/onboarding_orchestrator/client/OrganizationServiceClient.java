@@ -2,8 +2,12 @@ package com.commercialcards.onboarding_orchestrator.client;
 
 import com.commercialcards.onboarding_orchestrator.dto.OrganizationCompanyResponse;
 import com.commercialcards.onboarding_orchestrator.dto.OrganizationValidationResponse;
+import com.commercialcards.onboarding_orchestrator.exception.CompanyDoesNotExistsException;
+import com.commercialcards.onboarding_orchestrator.exception.DownstreamServiceException;
 import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowValidationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.UUID;
@@ -41,8 +45,11 @@ public class OrganizationServiceClient {
                 throw new OnboardingWorkflowValidationException("Response is NULL");
 
             return getOrganizationValidationResponse(company);
-        } catch (RuntimeException e) {
-            throw new RuntimeException("Internal Server Error");
+        } catch (CompanyDoesNotExistsException e) {
+            throw new CompanyDoesNotExistsException("Internal Server Error");
+        } catch (HttpServerErrorException e) {
+            throw new DownstreamServiceException(
+                    "Organization Service returned HTTP 5xx", e);
         }
 
     }
