@@ -80,15 +80,7 @@ public class OnboardingWorkflowService {
     @Transactional
     public OnboardingWorkflowResponse validateCompanyWorkflow(UUID workflowId) {
         OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
-        changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
-        try {
-            OrganizationValidationResponse response = organizationServiceClient.findCompanyById(workflow.getCompanyId());
-            boolean responseIsValid = response.isValid();
-            changeWorkflowStatus(workflow, responseIsValid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
-        }catch (DownstreamServiceException | RestApiAccessException runtimeException){
-            changeWorkflowStatus(workflow, OnboardingStatus.RETRY_REQUIRED);
-            runtimeException.getStackTrace();
-        }
+        validateCompanyWorkflowInternal(workflow);
         return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
     }
 
@@ -145,19 +137,15 @@ public class OnboardingWorkflowService {
     }
 
     private void validateCompanyWorkflowInternal(OnboardingWorkflow workflow) {
-
         changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
-
         try {
             OrganizationValidationResponse response =
                     organizationServiceClient.findCompanyById(workflow.getCompanyId());
-
             if (response.isValid()) {
                 changeWorkflowStatus(workflow, OnboardingStatus.PROCESSING);
             } else {
                 changeWorkflowStatus(workflow, OnboardingStatus.COMPANY_INVALID);
             }
-
         } catch (DownstreamServiceException | RestApiAccessException exception) {
             changeWorkflowStatus(workflow, OnboardingStatus.RETRY_REQUIRED);
         }
