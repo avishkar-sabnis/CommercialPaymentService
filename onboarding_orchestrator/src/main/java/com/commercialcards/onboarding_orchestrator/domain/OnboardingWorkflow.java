@@ -162,15 +162,11 @@ public class OnboardingWorkflow {
                 && nextStatus == OnboardingStatus.REGISTRATION_COMPLETED) {
 
             this.onboardingStatus = OnboardingStatus.REGISTRATION_COMPLETED;
-
         } else if (this.onboardingStatus == OnboardingStatus.REGISTRATION_COMPLETED
                 && nextStatus == OnboardingStatus.ONBOARDED) {
-
             this.onboardingStatus = OnboardingStatus.ONBOARDED;
-
         } else if (this.onboardingStatus == OnboardingStatus.PROCESSING
                 && nextStatus == OnboardingStatus.FAILED) {
-
             this.onboardingStatus = OnboardingStatus.FAILED;
 
         } else if(this.onboardingStatus == OnboardingStatus.RECEIVED

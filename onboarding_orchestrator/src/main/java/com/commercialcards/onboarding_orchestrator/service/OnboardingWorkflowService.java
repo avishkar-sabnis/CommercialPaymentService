@@ -5,9 +5,7 @@ import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflowHistory;
 import com.commercialcards.onboarding_orchestrator.dto.*;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
-import com.commercialcards.onboarding_orchestrator.exception.CompanyDoesNotExistsException;
-import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowNotFoundException;
-import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowValidationException;
+import com.commercialcards.onboarding_orchestrator.exception.*;
 import com.commercialcards.onboarding_orchestrator.mapper.OnboardingWorkflowReqMapper;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowHistoryRepository;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowRepository;
@@ -83,9 +81,14 @@ public class OnboardingWorkflowService {
     public OnboardingWorkflowResponse validateCompanyWorkflow(UUID workflowId) {
         OnboardingWorkflow workflow = findWorkflowOrThrow(workflowId);
         changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
-        OrganizationValidationResponse response = organizationServiceClient.findCompanyById(workflow.getCompanyId());
-        boolean responseIsValid = response.isValid();
-        changeWorkflowStatus(workflow, responseIsValid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
+        try {
+            OrganizationValidationResponse response = organizationServiceClient.findCompanyById(workflow.getCompanyId());
+            boolean responseIsValid = response.isValid();
+            changeWorkflowStatus(workflow, responseIsValid ? OnboardingStatus.PROCESSING : OnboardingStatus.COMPANY_INVALID);
+        }catch (DownstreamServiceException | RestApiAccessException runtimeException){
+            changeWorkflowStatus(workflow, OnboardingStatus.RETRY_REQUIRED);
+            runtimeException.getStackTrace();
+        }
         return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
     }
 
