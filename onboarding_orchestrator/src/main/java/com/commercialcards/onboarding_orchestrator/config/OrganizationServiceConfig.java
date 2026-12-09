@@ -11,7 +11,10 @@ import org.springframework.web.client.support.RestClientAdapter;
 @Configuration
 public class OrganizationServiceConfig {
 
-
+    @Bean
+    public RestClient.Builder restClientBuilder() {
+        return RestClient.builder();
+    }
 
     @Bean
     public RestClient restClient(RestClient.Builder builder,@Value("${organization-service.base-url}") String baseurl){
