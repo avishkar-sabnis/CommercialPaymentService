@@ -128,4 +128,38 @@ public class OnboardingWorkflowService {
     private void recordStatusChange(OnboardingWorkflow workflow, OnboardingStatus previous, OnboardingStatus next) {
         historyRepository.save(new OnboardingWorkflowHistory(workflow.getWorkflowId(), previous, next));
     }
+
+    @Transactional
+    public void retryCompanyValidation(UUID workflowId) {
+
+        OnboardingWorkflow workflow = onboardingWorkflowRepository.findById(workflowId)
+                .orElseThrow(() -> new OnboardingWorkflowNotFoundException(
+                        "Workflow not found: " + workflowId));
+
+        if (workflow.getOnboardingStatus() != OnboardingStatus.RETRY_REQUIRED) {
+            throw new InvalidOnboardingTransitionException(
+                    "Retry is allowed only for workflows in RETRY_REQUIRED status");
+        }
+
+        validateCompanyWorkflowInternal(workflow);
+    }
+
+    private void validateCompanyWorkflowInternal(OnboardingWorkflow workflow) {
+
+        changeWorkflowStatus(workflow, OnboardingStatus.VALIDATING_COMPANY);
+
+        try {
+            OrganizationValidationResponse response =
+                    organizationServiceClient.findCompanyById(workflow.getCompanyId());
+
+            if (response.isValid()) {
+                changeWorkflowStatus(workflow, OnboardingStatus.PROCESSING);
+            } else {
+                changeWorkflowStatus(workflow, OnboardingStatus.COMPANY_INVALID);
+            }
+
+        } catch (DownstreamServiceException | RestApiAccessException exception) {
+            changeWorkflowStatus(workflow, OnboardingStatus.RETRY_REQUIRED);
+        }
+    }
 }

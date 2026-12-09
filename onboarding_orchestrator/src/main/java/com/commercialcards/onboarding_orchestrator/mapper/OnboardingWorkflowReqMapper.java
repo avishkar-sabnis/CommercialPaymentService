@@ -38,6 +38,18 @@ public class OnboardingWorkflowReqMapper {
 
         return onboardingWorkflows;
     }
+    public static OnboardingWorkflow getOnboardingWorkflowFromResponse(OnboardingWorkflowResponse onboardingWorkflowRequest){
+
+        OnboardingWorkflow onboardingWorkflows= new OnboardingWorkflow();
+        onboardingWorkflows.setCompanyName(
+                onboardingWorkflowRequest.getCompanyName());
+        onboardingWorkflows.setCountry(
+                onboardingWorkflowRequest.getCountry());
+        onboardingWorkflows.setCompanyRegistrationNumber(onboardingWorkflowRequest.getCompanyRegistrationNumber());
+        onboardingWorkflows.setCompanyId(onboardingWorkflowRequest.getCompanyId());
+
+        return onboardingWorkflows;
+    }
 
     public static WorkflowFetchResponse getWorkflowFetchResponseMapper(OnboardingWorkflow onboardingWorkflow){
 
