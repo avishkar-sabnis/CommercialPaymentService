@@ -6,6 +6,7 @@ import com.commercialcards.onboarding_orchestrator.service.OnboardingWorkflowSer
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -73,5 +74,10 @@ public class OnboardingWorkflowController {
     @GetMapping("/{workflowId}/history")
     public ResponseEntity<List<OnboardingWorkflowHistoryResponse>> fetchWorkflowHistory(@PathVariable UUID workflowId) {
         return ResponseEntity.ok(onboardingWorkflowService.fetchWorkflowHistory(workflowId));
+    }
+
+    @PatchMapping("/{workflowId}/retry-validation")
+    public ResponseEntity<OnboardingWorkflowResponse> retryValidation(@PathVariable UUID workflowId) {
+        return new ResponseEntity<>(onboardingWorkflowService.retryCompanyValidation(workflowId), HttpStatus.OK);
     }
 }

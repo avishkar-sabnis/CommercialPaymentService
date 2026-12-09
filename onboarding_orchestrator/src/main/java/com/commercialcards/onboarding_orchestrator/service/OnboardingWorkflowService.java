@@ -122,7 +122,7 @@ public class OnboardingWorkflowService {
     }
 
     @Transactional
-    public void retryCompanyValidation(UUID workflowId) {
+    public OnboardingWorkflowResponse retryCompanyValidation(UUID workflowId) {
 
         OnboardingWorkflow workflow = onboardingWorkflowRepository.findById(workflowId)
                 .orElseThrow(() -> new OnboardingWorkflowNotFoundException(
@@ -134,6 +134,7 @@ public class OnboardingWorkflowService {
         }
 
         validateCompanyWorkflowInternal(workflow);
+        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(workflow);
     }
 
     private void validateCompanyWorkflowInternal(OnboardingWorkflow workflow) {
