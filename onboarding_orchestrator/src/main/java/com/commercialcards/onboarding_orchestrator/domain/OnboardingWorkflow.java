@@ -186,7 +186,17 @@ public class OnboardingWorkflow {
         } else if (this.onboardingStatus == OnboardingStatus.REGISTRATION_COMPLETED
                 && nextStatus == OnboardingStatus.CANCELLED) {
             this.onboardingStatus = OnboardingStatus.CANCELLED;
-        } else {
+        }else if (this.onboardingStatus == OnboardingStatus.VALIDATING_COMPANY
+                && nextStatus == OnboardingStatus.RETRY_REQUIRED) {
+            this.onboardingStatus = OnboardingStatus.RETRY_REQUIRED;
+        }else if (this.onboardingStatus == OnboardingStatus.RETRY_REQUIRED
+                && nextStatus == OnboardingStatus.VALIDATING_COMPANY) {
+            this.onboardingStatus = OnboardingStatus.VALIDATING_COMPANY;
+        }else if (this.onboardingStatus == OnboardingStatus.RETRY_REQUIRED
+                && nextStatus == OnboardingStatus.CANCELLED) {
+            this.onboardingStatus = OnboardingStatus.CANCELLED;
+        }
+        else {
             throw new InvalidOnboardingTransitionException("Invalid Status Transition");
         }
     }
