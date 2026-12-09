@@ -10,7 +10,8 @@ public enum OnboardingStatus {
     ONBOARDED,
     COMPANY_INVALID,
     FAILED,
-    CANCELLED
+    CANCELLED,
+    RETRY_REQUIRED
     
     
 }
