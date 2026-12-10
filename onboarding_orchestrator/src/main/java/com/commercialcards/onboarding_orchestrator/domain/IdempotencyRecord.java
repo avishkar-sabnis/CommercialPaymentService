@@ -1,47 +1,82 @@
 package com.commercialcards.onboarding_orchestrator.domain;
 
-import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.UUID;
-
-@Table(name="idempotency_records")
 @Entity
-public record IdempotencyRecord() {
+@Table(name = "idempotency_records")
+public class IdempotencyRecord {
 
-
-    @Column(name="idempotency_id")
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    private static UUID idempotency_id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID idempotencyId;
 
-    @Column(name="idempotency_key")
+    @Column(name = "idempotency_key", nullable = false, unique = true, length = 100)
+    @NotBlank
+    @Size(max = 100)
+    private String idempotencyKey;
+
+    @Column(name = "request_hash", nullable = false, length = 64)
     @NotNull
-    @Max(value = 100)
-    private static String idempotency_key;
+    @Size(min = 64, max = 64)
+    private String requestHash;
 
+    @Column(name = "workflow_id", nullable = false)
     @NotNull
-    @Max(value = 64)
-    @Column(name="requestHash")
-    private static String requestHash;
+    private UUID workflowId;
 
-    @NotNull
-    @Column(name="workflowId")
-    private static UUID workflowId;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
 
-    @Column(name="createdAt")
-    @NotNull
-    private static Instant createdAt;
-
-    @PrePersist
-    private void onCreate() {
-        createdAt = Instant.now();
-
+    public IdempotencyRecord() {
     }
 
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = Instant.now();
+    }
 
+    public UUID getIdempotencyId() {
+        return idempotencyId;
+    }
 
+    public void setIdempotencyId(UUID idempotencyId) {
+        this.idempotencyId = idempotencyId;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
+    }
+
+    public String getRequestHash() {
+        return requestHash;
+    }
+
+    public void setRequestHash(String requestHash) {
+        this.requestHash = requestHash;
+    }
+
+    public UUID getWorkflowId() {
+        return workflowId;
+    }
+
+    public void setWorkflowId(UUID workflowId) {
+        this.workflowId = workflowId;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
 }
