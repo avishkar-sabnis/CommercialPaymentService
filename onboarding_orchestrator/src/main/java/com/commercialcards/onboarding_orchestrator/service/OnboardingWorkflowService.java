@@ -16,6 +16,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,32 +29,71 @@ public class OnboardingWorkflowService {
     private final OnboardingWorkflowHistoryRepository historyRepository;
     private final OrganizationServiceClient organizationServiceClient;
     private final IdempotencyRecordRepository idempotencyRecordRepository;
+    private final RequestHashService requestHashService;
 
 
     public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository,
                                      OnboardingWorkflowHistoryRepository historyRepository,
-                                     OrganizationServiceClient organizationServiceClient, IdempotencyRecordRepository idempotencyRecordRepository
+                                     OrganizationServiceClient organizationServiceClient, IdempotencyRecordRepository idempotencyRecordRepository, RequestHashService requestHashService
     ) {
         this.onboardingWorkflowRepository = onboardingWorkflowRepository;
         this.historyRepository = historyRepository;
         this.organizationServiceClient = organizationServiceClient;
         this.idempotencyRecordRepository = idempotencyRecordRepository;
+        this.requestHashService = requestHashService;
     }
 
     @Transactional
-    public OnboardingWorkflowResponse saveOnboardingWorkflow(OnboardingWorkflowRequest request, String idempotencyKey) {
-        boolean byIdempotencyKey = idempotencyRecordRepository.existsByIdempotencyKey(idempotencyKey);
-        OnboardingWorkflow workflow = OnboardingWorkflowReqMapper.getOnboardingWorkflowRequest(request);
-        if(!byIdempotencyKey) {
-            OnboardingWorkflow saved = onboardingWorkflowRepository.save(workflow);
+    public OnboardingWorkflowResponse saveOnboardingWorkflow(OnboardingWorkflowRequest request, String idempotencyKey) throws NoSuchAlgorithmException {
+
+            // 1. Generate hash from incoming request
+            String incomingHash = requestHashService.getRequestHash(request);
+            // 2. Find existing idempotency record
+            Optional<IdempotencyRecord> existing =
+                    idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey);
+
+            // 3. If key already exists
+            if (existing.isPresent()) {
+
+                // 3a. Compare hashes
+                if (!existing.get().getRequestHash().equals(incomingHash)) {
+                    throw new IdempotencyKeyConflictException(
+                            "Idempotency key reused with a different request payload");
+                }
+
+                // 3b. Retrieve original workflow using stored workflow ID
+                OnboardingWorkflow existingWorkflow =
+                        onboardingWorkflowRepository.findById(existing.get().getWorkflowId())
+                                .orElseThrow(() ->
+                                        new OnboardingWorkflowNotFoundException(
+                                                "Workflow associated with idempotency key not found"));
+
+                return OnboardingWorkflowReqMapper
+                        .getOnboardingWorkflowResponse(existingWorkflow);
+            }
+
+            OnboardingWorkflow workflow =
+                    OnboardingWorkflowReqMapper.getOnboardingWorkflowRequest(request);
+
+            OnboardingWorkflow saved =
+                    onboardingWorkflowRepository.save(workflow);
+
             recordStatusChange(saved, null, saved.getOnboardingStatus());
+
+            // 6. Create and persist idempotency record
+            IdempotencyRecord idempotencyRecord = new IdempotencyRecord();
+
+            idempotencyRecord.setIdempotencyKey(idempotencyKey);
+            idempotencyRecord.setRequestHash(incomingHash);
+            idempotencyRecord.setWorkflowId(saved.getWorkflowId());
+
+            idempotencyRecordRepository.save(idempotencyRecord);
+
             return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(saved);
-        }
-        else{
-            return findWorkflowById(workflow.getWorkflowId());
-        }
+
 
     }
+
 
     @Transactional(readOnly = true)
     public OnboardingWorkflowResponse findWorkflowById(UUID workflowId) {

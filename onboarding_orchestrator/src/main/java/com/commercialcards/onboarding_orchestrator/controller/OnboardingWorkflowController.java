@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,7 +25,7 @@ public class OnboardingWorkflowController {
 
     @PostMapping("/saveWorkflow")
     ResponseEntity<OnboardingWorkflowResponse> saveOnboardingWorkflow(@Valid @RequestBody OnboardingWorkflowRequest request,
-                                                                        String idempotencyKey) {
+                                                                        @RequestHeader String idempotencyKey) throws NoSuchAlgorithmException {
         return new ResponseEntity<>(onboardingWorkflowService.saveOnboardingWorkflow(request,idempotencyKey), HttpStatus.CREATED);
     }
 
