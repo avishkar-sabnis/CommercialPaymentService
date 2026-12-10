@@ -1,12 +1,14 @@
 package com.commercialcards.onboarding_orchestrator.service;
 
 import com.commercialcards.onboarding_orchestrator.client.OrganizationServiceClient;
+import com.commercialcards.onboarding_orchestrator.domain.IdempotencyRecord;
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflowHistory;
 import com.commercialcards.onboarding_orchestrator.dto.*;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.exception.*;
 import com.commercialcards.onboarding_orchestrator.mapper.OnboardingWorkflowReqMapper;
+import com.commercialcards.onboarding_orchestrator.repository.IdempotencyRecordRepository;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowHistoryRepository;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowRepository;
 import org.springframework.data.domain.Page;
@@ -15,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -23,21 +26,32 @@ public class OnboardingWorkflowService {
     private final OnboardingWorkflowRepository onboardingWorkflowRepository;
     private final OnboardingWorkflowHistoryRepository historyRepository;
     private final OrganizationServiceClient organizationServiceClient;
+    private final IdempotencyRecordRepository idempotencyRecordRepository;
 
 
     public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository,
-                                     OnboardingWorkflowHistoryRepository historyRepository, OrganizationServiceClient organizationServiceClient) {
+                                     OnboardingWorkflowHistoryRepository historyRepository,
+                                     OrganizationServiceClient organizationServiceClient, IdempotencyRecordRepository idempotencyRecordRepository
+    ) {
         this.onboardingWorkflowRepository = onboardingWorkflowRepository;
         this.historyRepository = historyRepository;
         this.organizationServiceClient = organizationServiceClient;
+        this.idempotencyRecordRepository = idempotencyRecordRepository;
     }
 
     @Transactional
-    public OnboardingWorkflowResponse saveOnboardingWorkflow(OnboardingWorkflowRequest request) {
+    public OnboardingWorkflowResponse saveOnboardingWorkflow(OnboardingWorkflowRequest request, String idempotencyKey) {
+        boolean byIdempotencyKey = idempotencyRecordRepository.existsByIdempotencyKey(idempotencyKey);
         OnboardingWorkflow workflow = OnboardingWorkflowReqMapper.getOnboardingWorkflowRequest(request);
-        OnboardingWorkflow saved = onboardingWorkflowRepository.save(workflow);
-        recordStatusChange(saved, null, saved.getOnboardingStatus());
-        return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(saved);
+        if(!byIdempotencyKey) {
+            OnboardingWorkflow saved = onboardingWorkflowRepository.save(workflow);
+            recordStatusChange(saved, null, saved.getOnboardingStatus());
+            return OnboardingWorkflowReqMapper.getOnboardingWorkflowResponse(saved);
+        }
+        else{
+            return findWorkflowById(workflow.getWorkflowId());
+        }
+
     }
 
     @Transactional(readOnly = true)

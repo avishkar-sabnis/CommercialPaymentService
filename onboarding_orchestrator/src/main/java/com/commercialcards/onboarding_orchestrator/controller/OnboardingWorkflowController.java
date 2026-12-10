@@ -22,8 +22,9 @@ public class OnboardingWorkflowController {
     }
 
     @PostMapping("/saveWorkflow")
-    ResponseEntity<OnboardingWorkflowResponse> saveOnboardingWorkflow(@Valid @RequestBody OnboardingWorkflowRequest request) {
-        return new ResponseEntity<>(onboardingWorkflowService.saveOnboardingWorkflow(request), HttpStatus.CREATED);
+    ResponseEntity<OnboardingWorkflowResponse> saveOnboardingWorkflow(@Valid @RequestBody OnboardingWorkflowRequest request,
+                                                                        String idempotencyKey) {
+        return new ResponseEntity<>(onboardingWorkflowService.saveOnboardingWorkflow(request,idempotencyKey), HttpStatus.CREATED);
     }
 
     @GetMapping("/findWorkflowById/{onboardingWorkflow}")
