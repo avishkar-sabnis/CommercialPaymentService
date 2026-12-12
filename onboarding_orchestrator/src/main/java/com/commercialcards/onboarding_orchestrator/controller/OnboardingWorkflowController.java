@@ -25,8 +25,13 @@ public class OnboardingWorkflowController {
 
     @PostMapping("/saveWorkflow")
     ResponseEntity<OnboardingWorkflowResponse> saveOnboardingWorkflow(@Valid @RequestBody OnboardingWorkflowRequest request,
-                                                                        @RequestHeader String idempotencyKey) throws NoSuchAlgorithmException {
-        return new ResponseEntity<>(onboardingWorkflowService.saveOnboardingWorkflow(request,idempotencyKey), HttpStatus.CREATED);
+                                                                      @RequestHeader("Idempotency-Key") String idempotencyKey) throws NoSuchAlgorithmException {
+
+        IdempotentOnboardingResult idempotentOnboardingResult = onboardingWorkflowService.saveOnboardingWorkflow(request, idempotencyKey);
+        HttpStatus status = idempotentOnboardingResult.isIdempotent()
+                ? HttpStatus.CREATED
+                : HttpStatus.OK;
+        return ResponseEntity.status(status).body(idempotentOnboardingResult.onboardingWorkflowResponse());
     }
 
     @GetMapping("/findWorkflowById/{onboardingWorkflow}")

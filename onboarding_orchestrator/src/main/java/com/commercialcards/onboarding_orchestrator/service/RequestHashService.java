@@ -1,8 +1,6 @@
 package com.commercialcards.onboarding_orchestrator.service;
 
 import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowRequest;
-import org.apache.commons.lang3.builder.HashCodeBuilder;
-import org.apache.tomcat.util.net.openssl.ciphers.Encryption;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -14,9 +12,20 @@ import java.util.HexFormat;
 public class RequestHashService {
 
         public String getRequestHash(OnboardingWorkflowRequest onboardingWorkflowRequest) throws NoSuchAlgorithmException {
+            String canonicalRequest = String.join("|",
+                    onboardingWorkflowRequest.getCompanyId().toString(),
+                    onboardingWorkflowRequest.getCompanyName(),
+                    onboardingWorkflowRequest.getCompanyRegistrationNumber(),
+                    onboardingWorkflowRequest.getCountry()
+            );
+
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
-            String idempotencyKey = HexFormat.of().formatHex(sha.equals(onboardingWorkflowRequest));
-            return idempotencyKey;
+
+            byte[] hash = sha.digest(
+                    canonicalRequest.getBytes(StandardCharsets.UTF_8)
+            );
+
+            return HexFormat.of().formatHex(hash);
         }
 
 }
