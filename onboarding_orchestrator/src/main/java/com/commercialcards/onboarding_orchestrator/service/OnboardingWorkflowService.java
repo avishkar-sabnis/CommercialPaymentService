@@ -46,35 +46,62 @@ public class OnboardingWorkflowService {
         this.onboardingCreationService = onboardingCreationService;
     }
 
-    public IdempotentOnboardingResult saveOnboardingWorkflow(OnboardingWorkflowRequest request,
-                                                             String idempotencyKey) throws NoSuchAlgorithmException {
-            String incomingHash = requestHashService.getRequestHash(request);
-            Optional<IdempotencyRecord> existing =
-                    idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey);
-            if (existing.isPresent()) {
-                if (!existing.get().getRequestHash().equals(incomingHash)) {
-                    throw new IdempotencyKeyConflictException(
-                            "Idempotency key reused with a different request payload");
-                }
 
-                OnboardingWorkflow existingWorkflow =
-                        onboardingWorkflowRepository.findById(existing.get().getWorkflowId())
-                                .orElseThrow(() ->
-                                        new OnboardingWorkflowNotFoundException(
-                                                "Workflow associated with idempotency key not found"));
+    public IdempotentOnboardingResult saveOnboardingWorkflow(
+            OnboardingWorkflowRequest request,
+            String idempotencyKey) throws NoSuchAlgorithmException {
 
-                return new IdempotentOnboardingResult(OnboardingWorkflowReqMapper
-                        .getOnboardingWorkflowResponse(existingWorkflow),true);
-            }
+        String incomingHash = requestHashService.getRequestHash(request);
+
+        Optional<IdempotencyRecord> existing =
+                idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey);
+
+        if (existing.isPresent()) {
+            return resolveExistingRequest(existing.get(), incomingHash);
+        }
+
+        try {
+            OnboardingWorkflowResponse response =
+                    onboardingCreationService.createNewWorkflow(
+                            request,
+                            idempotencyKey,
+                            incomingHash
+                    );
+            return new IdempotentOnboardingResult(response, false);
+
+        } catch (DuplicateIdempotencyKeyException exception) {
+            IdempotencyRecord winningRecord =
+                    idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey)
+                            .orElseThrow(() -> exception);
+
+            return resolveExistingRequest(winningRecord, incomingHash);
+        }
+    }
+
+    private IdempotentOnboardingResult resolveExistingRequest(
+            IdempotencyRecord existing,
+            String incomingHash) {
+
+        if (!existing.getRequestHash().equals(incomingHash)) {
+            throw new IdempotencyKeyConflictException(
+                    "Idempotency key reused with a different request payload"
+            );
+        }
+
+        OnboardingWorkflow existingWorkflow =
+                onboardingWorkflowRepository.findById(existing.getWorkflowId())
+                        .orElseThrow(() ->
+                                new OnboardingWorkflowNotFoundException(
+                                        "Workflow associated with idempotency key not found"
+                                ));
 
         OnboardingWorkflowResponse response =
-                onboardingCreationService.createNewWorkflow(
-                        request,
-                        idempotencyKey,
-                        incomingHash
-                );
-        return new IdempotentOnboardingResult(response, false);
+                OnboardingWorkflowReqMapper
+                        .getOnboardingWorkflowResponse(existingWorkflow);
+
+        return new IdempotentOnboardingResult(response, true);
     }
+
 
 
     @Transactional(readOnly = true)
