@@ -35,5 +35,9 @@ public class GlobalHandlerException {
     public ResponseEntity<RestApiAccessException> restApiAccessExceptionResponseEntity(RestApiAccessException restApiAccessException){
         return new ResponseEntity<>(restApiAccessException, HttpStatus.SERVICE_UNAVAILABLE);
     }
+    @ExceptionHandler(IdempotencyKeyConflictException.class)
+    public ResponseEntity<IdempotencyKeyConflictException> idempotencyKeyConflictExceptionResponseEntity(IdempotencyKeyConflictException idempotencyKeyConflictException){
+        return new ResponseEntity<>(idempotencyKeyConflictException, HttpStatus.CONFLICT);
+    }
 
 }
