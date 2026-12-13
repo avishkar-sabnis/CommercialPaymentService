@@ -31,19 +31,21 @@ public class OnboardingWorkflowService {
     private final IdempotencyRecordRepository idempotencyRecordRepository;
     private final RequestHashService requestHashService;
 
+    private final OnboardingCreationService onboardingCreationService;
+
 
     public OnboardingWorkflowService(OnboardingWorkflowRepository onboardingWorkflowRepository,
                                      OnboardingWorkflowHistoryRepository historyRepository,
-                                     OrganizationServiceClient organizationServiceClient, IdempotencyRecordRepository idempotencyRecordRepository, RequestHashService requestHashService
+                                     OrganizationServiceClient organizationServiceClient, IdempotencyRecordRepository idempotencyRecordRepository, RequestHashService requestHashService, OnboardingCreationService onboardingCreationService
     ) {
         this.onboardingWorkflowRepository = onboardingWorkflowRepository;
         this.historyRepository = historyRepository;
         this.organizationServiceClient = organizationServiceClient;
         this.idempotencyRecordRepository = idempotencyRecordRepository;
         this.requestHashService = requestHashService;
+        this.onboardingCreationService = onboardingCreationService;
     }
 
-    @Transactional
     public IdempotentOnboardingResult saveOnboardingWorkflow(OnboardingWorkflowRequest request,
                                                              String idempotencyKey) throws NoSuchAlgorithmException {
             String incomingHash = requestHashService.getRequestHash(request);
@@ -65,21 +67,13 @@ public class OnboardingWorkflowService {
                         .getOnboardingWorkflowResponse(existingWorkflow),true);
             }
 
-            OnboardingWorkflow workflow =
-                    OnboardingWorkflowReqMapper.getOnboardingWorkflowRequest(request);
-            OnboardingWorkflow saved =
-                    onboardingWorkflowRepository.save(workflow);
-
-            recordStatusChange(saved, null, saved.getOnboardingStatus());
-            IdempotencyRecord idempotencyRecord = new IdempotencyRecord();
-
-            idempotencyRecord.setIdempotencyKey(idempotencyKey);
-            idempotencyRecord.setRequestHash(incomingHash);
-            idempotencyRecord.setWorkflowId(saved.getWorkflowId());
-            idempotencyRecordRepository.save(idempotencyRecord);
-
-        return new IdempotentOnboardingResult(OnboardingWorkflowReqMapper
-                .getOnboardingWorkflowResponse(saved),false);
+        OnboardingWorkflowResponse response =
+                onboardingCreationService.createNewWorkflow(
+                        request,
+                        idempotencyKey,
+                        incomingHash
+                );
+        return new IdempotentOnboardingResult(response, false);
     }
 
 

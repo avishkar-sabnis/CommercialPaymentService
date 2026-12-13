@@ -56,6 +56,9 @@ public class OnboardingWorkflow {
     public OnboardingWorkflow() {
     }
 
+    public OnboardingWorkflow(UUID companyId, String companyName, String companyRegistrationNumber, String country) {
+    }
+
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();
