@@ -44,15 +44,18 @@ public class OnboardingCreationService {
         OnboardingWorkflow savedWorkflow =
                 onboardingWorkflowRepository.save(workflow);
 
+
+        //save current state onto history of workflow
         OnboardingWorkflowHistory history =
                 new OnboardingWorkflowHistory(
                         savedWorkflow.getWorkflowId(),
                         null,
                         savedWorkflow.getOnboardingStatus()
                 );
-
         historyRepository.save(history);
 
+
+        //Create idempotent record and save that during saving the workflow
         IdempotencyRecord idempotencyRecord = new IdempotencyRecord();
         idempotencyRecord.setIdempotencyKey(idempotencyKey);
         idempotencyRecord.setRequestHash(requestHash);
@@ -61,7 +64,7 @@ public class OnboardingCreationService {
         try {
             idempotencyRecordRepository.saveAndFlush(idempotencyRecord);
         } catch (DataIntegrityViolationException exception) {
-
+            //if same idempotent key exists in idempotency_records table then throw this exception
             if (isDuplicateIdempotencyKey(exception)) {
                 throw new DuplicateIdempotencyKeyException(
                         "Concurrent request used an existing idempotency key",

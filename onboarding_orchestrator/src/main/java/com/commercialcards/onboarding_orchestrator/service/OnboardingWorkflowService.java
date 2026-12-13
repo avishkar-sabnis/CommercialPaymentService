@@ -50,19 +50,17 @@ public class OnboardingWorkflowService {
     public IdempotentOnboardingResult saveOnboardingWorkflow(
             OnboardingWorkflowRequest request,
             String idempotencyKey) throws NoSuchAlgorithmException {
-
-        String incomingHash = requestHashService.getRequestHash(request);
+        String incomingHash = requestHashService.getRequestHash(request);   //checks hash of first onboarding request
 
         Optional<IdempotencyRecord> existing =
-                idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey);
+                idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey);       //checks if idempotency record exists taken as input from user
 
         if (existing.isPresent()) {
-            return resolveExistingRequest(existing.get(), incomingHash);
+            return resolveExistingRequest(existing.get(), incomingHash);            //if idempotency key is present and matches with previous existing key
         }
-
         try {
             OnboardingWorkflowResponse response =
-                    onboardingCreationService.createNewWorkflow(
+                    onboardingCreationService.createNewWorkflow(                //if idempotent key does not exists then create new workflow
                             request,
                             idempotencyKey,
                             incomingHash
@@ -71,10 +69,10 @@ public class OnboardingWorkflowService {
 
         } catch (DuplicateIdempotencyKeyException exception) {
             IdempotencyRecord winningRecord =
-                    idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey)
+                    idempotencyRecordRepository.findByIdempotencyKey(idempotencyKey)            //if idempotent key exists then find which between two requests gets priority and executes forst
                             .orElseThrow(() -> exception);
 
-            return resolveExistingRequest(winningRecord, incomingHash);
+            return resolveExistingRequest(winningRecord, incomingHash);                     //resolve existing request
         }
     }
 
@@ -84,11 +82,11 @@ public class OnboardingWorkflowService {
 
         if (!existing.getRequestHash().equals(incomingHash)) {
             throw new IdempotencyKeyConflictException(
-                    "Idempotency key reused with a different request payload"
+                    "Idempotency key reused with a different request payload"               //check hash of incoming second request and hash of existing first request
             );
         }
 
-        OnboardingWorkflow existingWorkflow =
+        OnboardingWorkflow existingWorkflow =                                           //find workflow associated with that key
                 onboardingWorkflowRepository.findById(existing.getWorkflowId())
                         .orElseThrow(() ->
                                 new OnboardingWorkflowNotFoundException(
@@ -97,7 +95,7 @@ public class OnboardingWorkflowService {
 
         OnboardingWorkflowResponse response =
                 OnboardingWorkflowReqMapper
-                        .getOnboardingWorkflowResponse(existingWorkflow);
+                        .getOnboardingWorkflowResponse(existingWorkflow);       //send back onboarding response wrapped with idempotency flag
 
         return new IdempotentOnboardingResult(response, true);
     }
