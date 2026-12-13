@@ -29,8 +29,8 @@ public class OnboardingWorkflowController {
 
         IdempotentOnboardingResult idempotentOnboardingResult = onboardingWorkflowService.saveOnboardingWorkflow(request, idempotencyKey);
         HttpStatus status = idempotentOnboardingResult.isIdempotent()
-                ? HttpStatus.OK
-                : HttpStatus.CREATED;
+                ? HttpStatus.CREATED
+                : HttpStatus.OK;
         return ResponseEntity.status(status).body(idempotentOnboardingResult.onboardingWorkflowResponse());
     }
 

@@ -56,7 +56,16 @@ public class OnboardingWorkflow {
     public OnboardingWorkflow() {
     }
 
-    public OnboardingWorkflow(UUID companyId, String companyName, String companyRegistrationNumber, String country) {
+    public OnboardingWorkflow(
+            UUID companyId,
+            String companyName,
+            String companyRegistrationNumber,
+            String country) {
+
+        this.companyId = companyId;
+        this.companyName = companyName;
+        this.companyRegistrationNumber = companyRegistrationNumber;
+        this.country = country;
     }
 
     @PrePersist
