@@ -104,25 +104,16 @@ public class OnboardingCreationService {
         }
 
         OutboxEvent outboxEvent = new OutboxEvent();
-        int retryCount = outboxEvent.getRetryCount();
         outboxEvent.setEventId(eventId);
-        outboxEvent.setCreatedAt(savedWorkflow.getCreatedDate());
         outboxEvent.setPayload(payload);
-        outboxEvent.setPublishedAt(Instant.now());
         outboxEvent.setAggregateId(savedWorkflow.getWorkflowId());
         outboxEvent.setAggregateType("ONBOARDING_WORKFLOW");
-        try {
-            outboxEventRepository.save(outboxEvent);
-            outboxEvent.setEventType("ONBOARDING_WORKFLOW_CREATED");
-            outboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
-            outboxEvent.setRetryCount(retryCount);
-        } catch (Exception exception) {
-            retryCount++;
-            outboxEvent.setStatus(OutboxEventStatus.PENDING);
-            outboxEvent.setEventType("ONBOARDING_WORKFLOW_FAILED");
-            outboxEvent.setRetryCount(retryCount);
-            throw exception;
-        }
+        outboxEvent.setEventType("ONBOARDING_WORKFLOW_CREATED");
+        outboxEvent.setStatus(OutboxEventStatus.PENDING);
+        outboxEvent.setRetryCount(0);
+
+        outboxEventRepository.save(outboxEvent);
+
         return OnboardingWorkflowReqMapper
                 .getOnboardingWorkflowResponse(savedWorkflow);
     }
