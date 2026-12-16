@@ -1,4 +1,4 @@
-package com.commercialcards.onboarding_orchestrator.domain;
+package com.commercialcards.onboarding_orchestrator.repository;
 
 import com.commercialcards.onboarding_orchestrator.domain.OutboxEvent;
 import com.commercialcards.onboarding_orchestrator.enums.OutboxEventStatus;

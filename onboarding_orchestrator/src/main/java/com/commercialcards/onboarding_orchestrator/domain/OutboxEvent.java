@@ -15,7 +15,6 @@ import java.util.UUID;
 public class OutboxEvent {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "event_id", nullable = false, updatable = false)
     private UUID eventId;
 
@@ -51,10 +50,12 @@ public class OutboxEvent {
     }
 
     public OutboxEvent(
+            UUID eventId,
             String aggregateType,
             UUID aggregateId,
             String eventType,
             String payload) {
+        this.eventId = eventId;
         this.aggregateType = aggregateType;
         this.aggregateId = aggregateId;
         this.eventType = eventType;

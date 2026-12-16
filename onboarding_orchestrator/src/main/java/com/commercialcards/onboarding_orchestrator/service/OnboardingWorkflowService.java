@@ -11,11 +11,13 @@ import com.commercialcards.onboarding_orchestrator.mapper.OnboardingWorkflowReqM
 import com.commercialcards.onboarding_orchestrator.repository.IdempotencyRecordRepository;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowHistoryRepository;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowRepository;
+import com.commercialcards.onboarding_orchestrator.repository.OutboxEventRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.security.NoSuchAlgorithmException;
 import java.util.List;
