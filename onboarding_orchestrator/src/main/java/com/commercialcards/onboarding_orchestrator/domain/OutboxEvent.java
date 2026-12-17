@@ -4,6 +4,7 @@ import com.commercialcards.onboarding_orchestrator.enums.OutboxEventStatus;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.function.Function;
 
 @Entity
 @Table(

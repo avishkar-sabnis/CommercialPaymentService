@@ -13,4 +13,6 @@ public interface OutboxEventRepository
     List<OutboxEvent> findByStatusOrderByCreatedAtAsc(
             OutboxEventStatus status
     );
+
+    OutboxEvent findByStatus(OutboxEventStatus status);
 }
