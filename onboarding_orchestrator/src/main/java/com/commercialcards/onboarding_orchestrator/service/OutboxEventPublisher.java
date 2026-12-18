@@ -13,9 +13,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
 public class OutboxEventPublisher {
@@ -36,8 +34,8 @@ public class OutboxEventPublisher {
     }
 
     public CompletableFuture<SendResult<String, String>> publishMessage(String topic, String key, OutboxEvent outboxEvent) {
+        AtomicInteger retryCount = new AtomicInteger(outboxEvent.getRetryCount());
         CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, outboxEvent.getPayload());
-
         future.whenComplete((result, ex) -> {
             if (ex == null) {
                 log.info("Published message=[{}] to topic=[{}] with offset=[{}]",
@@ -47,7 +45,7 @@ public class OutboxEventPublisher {
                         outboxEventRepository.save(outboxEvent);
             } else {
                     outboxEvent.setStatus(OutboxEventStatus.PENDING);
-                    outboxEvent.setRetryCount(outboxEvent.getRetryCount());
+                    outboxEvent.setRetryCount(retryCount.getAndIncrement());
                     outboxEvent.setLastError(ex.getMessage());
                     outboxEventRepository.save(outboxEvent);
                     log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
@@ -61,7 +59,7 @@ public class OutboxEventPublisher {
     public void kafkaTopicPublisher() {
         List<OutboxEvent> outboxEvent1 = checkOutboxTable();
             for(OutboxEvent loop: outboxEvent1) {
-                CompletableFuture<SendResult<String, String>> sendResultCompletableFuture = publishMessage("onboarding.workflow.created",
+                publishMessage("onboarding.workflow.created",
                         String.valueOf(loop.getAggregateId()), loop);
             }
     }
