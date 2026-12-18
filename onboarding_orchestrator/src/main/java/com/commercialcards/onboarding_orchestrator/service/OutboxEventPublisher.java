@@ -39,32 +39,46 @@ public class OutboxEventPublisher {
 
     public void publishMessage(String topic, String key, OutboxEvent outboxEvent) {
         int retryCount = outboxEvent.getRetryCount();
+        try {
+            CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, outboxEvent.getPayload());
+            future.whenComplete((result, ex) -> {
+                if (ex == null) {
+                    try {
+                        log.info("Published message=[{}] to topic=[{}] with offset=[{}]",
+                                outboxEvent.getPayload(), topic, result.getRecordMetadata().offset());
+                        outboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
+                        outboxEvent.setPublishedAt(Instant.now());
+                        outboxEventRepository.save(outboxEvent);
+                    } finally {
+                        inFlightEvents.remove(outboxEvent.getEventId());
+                    }
+                } else {
+                    try {
+                        outboxEvent.setStatus(OutboxEventStatus.PENDING);
+                        outboxEvent.setRetryCount(retryCount + 1);
+                        outboxEvent.setLastError(ex.getMessage());
+                        outboxEventRepository.save(outboxEvent);
+                        log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
+                    } finally {
+                        inFlightEvents.remove(outboxEvent.getEventId());
+                    }
 
-        CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, outboxEvent.getPayload());
-        future.whenComplete((result, ex) -> {
-            if (ex == null) {
-                try {
-                    log.info("Published message=[{}] to topic=[{}] with offset=[{}]",
-                            outboxEvent.getPayload(), topic, result.getRecordMetadata().offset());
-                    outboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
-                    outboxEvent.setPublishedAt(Instant.now());
-                    outboxEventRepository.save(outboxEvent);
-                }finally {
-                    inFlightEvents.remove(outboxEvent.getEventId());
                 }
-            } else {
-                try {
-                    outboxEvent.setStatus(OutboxEventStatus.PENDING);
-                    outboxEvent.setRetryCount(retryCount + 1);
-                    outboxEvent.setLastError(ex.getMessage());
-                    outboxEventRepository.save(outboxEvent);
-                    log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
-                }finally {
-                    inFlightEvents.remove(outboxEvent.getEventId());
-                }
+            });
+        }catch (RuntimeException ex) {
 
+            outboxEvent.setStatus(OutboxEventStatus.PENDING);
+            outboxEvent.setRetryCount(retryCount + 1);
+            outboxEvent.setLastError(ex.getMessage());
+
+            try {
+                outboxEventRepository.save(outboxEvent);
+            } finally {
+                inFlightEvents.remove(outboxEvent.getEventId());
             }
-        });
+
+            log.error("Synchronous Kafka send failure: {}", ex.getMessage(), ex);
+        }
     }
 
     @Scheduled(fixedRate = 5000)
