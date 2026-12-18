@@ -47,6 +47,8 @@ public class OutboxEventPublisher {
                         outboxEventRepository.save(outboxEvent);
             } else {
                     outboxEvent.setStatus(OutboxEventStatus.PENDING);
+                    outboxEvent.setRetryCount(outboxEvent.getRetryCount());
+                    outboxEvent.setLastError(ex.getMessage());
                     outboxEventRepository.save(outboxEvent);
                     log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
             }
@@ -56,12 +58,11 @@ public class OutboxEventPublisher {
     }
 
     @Scheduled(fixedRate = 5000)
-    public void kafkaTopicPublisher() throws ExecutionException, InterruptedException {
+    public void kafkaTopicPublisher() {
         List<OutboxEvent> outboxEvent1 = checkOutboxTable();
             for(OutboxEvent loop: outboxEvent1) {
                 CompletableFuture<SendResult<String, String>> sendResultCompletableFuture = publishMessage("onboarding.workflow.created",
                         String.valueOf(loop.getAggregateId()), loop);
-                sendResultCompletableFuture.get();
             }
     }
 
