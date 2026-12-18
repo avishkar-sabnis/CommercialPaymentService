@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -31,15 +32,7 @@ public class OutboxEventPublisher {
 
 
     public List<OutboxEvent> checkOutboxTable(){
-        List<OutboxEvent> outboxEvents = outboxEventRepository.findByStatusOrderByCreatedAtAsc();
-        for(OutboxEvent loop: outboxEvents) {
-            if (loop.getStatus() == OutboxEventStatus.PENDING) {
-                return outboxEvents;
-            } else
-                return null;
-        }
-
-        return outboxEvents;
+        return outboxEventRepository.findByStatusOrderByCreatedAtAsc(OutboxEventStatus.PENDING);
     }
 
     public CompletableFuture<SendResult<String, String>> publishMessage(String topic, String key, OutboxEvent outboxEvent) {
@@ -49,40 +42,27 @@ public class OutboxEventPublisher {
             if (ex == null) {
                 log.info("Published message=[{}] to topic=[{}] with offset=[{}]",
                         outboxEvent.getPayload(), topic, result.getRecordMetadata().offset());
+                        outboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
+                        outboxEvent.setPublishedAt(Instant.now());
+                        outboxEventRepository.save(outboxEvent);
             } else {
-                log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
+                    outboxEvent.setStatus(OutboxEventStatus.PENDING);
+                    outboxEventRepository.save(outboxEvent);
+                    log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
             }
         });
-        outboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
-        outboxEvent.setPublishedAt(Instant.now());
+
         return future;
     }
 
-
-    public void kafkaTopicPublisher(OutboxEvent outboxEvent){
+    @Scheduled(fixedRate = 5000)
+    public void kafkaTopicPublisher() throws ExecutionException, InterruptedException {
         List<OutboxEvent> outboxEvent1 = checkOutboxTable();
-        try {
             for(OutboxEvent loop: outboxEvent1) {
                 CompletableFuture<SendResult<String, String>> sendResultCompletableFuture = publishMessage("onboarding.workflow.created",
                         String.valueOf(loop.getAggregateId()), loop);
-                Consumer<? super SendResult<String, String>> outboxEventConsumer = (Consumer<Object>) o -> {
-
-                    OutboxEvent save = outboxEventRepository.save(loop);
-                };
-                sendResultCompletableFuture.thenAccept(outboxEventConsumer);
+                sendResultCompletableFuture.get();
             }
-
-
-        } catch (Exception e) {
-            for (OutboxEvent loop : outboxEvent1) {
-                loop.setStatus(OutboxEventStatus.PENDING);
-                Consumer<OutboxEvent> outboxConsumer = o -> {
-                    OutboxEvent save = outboxEventRepository.save(loop);
-                };
-                outboxConsumer.accept(loop);
-            }
-        }
-
     }
 
 
