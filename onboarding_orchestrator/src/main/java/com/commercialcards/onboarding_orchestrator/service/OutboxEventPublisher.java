@@ -10,6 +10,7 @@ import org.springframework.kafka.support.SendResult;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -29,8 +30,8 @@ public class OutboxEventPublisher {
     }
 
 
-    public List<OutboxEvent> checkOutboxTable(OutboxEvent outboxEvent){
-        List<OutboxEvent> outboxEvents = outboxEventRepository.findByStatusOrderByCreatedAtAsc(outboxEvent.getStatus());
+    public List<OutboxEvent> checkOutboxTable(){
+        List<OutboxEvent> outboxEvents = outboxEventRepository.findByStatusOrderByCreatedAtAsc();
         for(OutboxEvent loop: outboxEvents) {
             if (loop.getStatus() == OutboxEventStatus.PENDING) {
                 return outboxEvents;
@@ -52,19 +53,20 @@ public class OutboxEventPublisher {
                 log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
             }
         });
+        outboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
+        outboxEvent.setPublishedAt(Instant.now());
         return future;
     }
 
-    @Scheduled(fixedRate = 5000)
-    public void kafkaTopicPublisher(OutboxEvent outboxEvent){
-        List<OutboxEvent> outboxEvent1 = checkOutboxTable(outboxEvent);
 
+    public void kafkaTopicPublisher(OutboxEvent outboxEvent){
+        List<OutboxEvent> outboxEvent1 = checkOutboxTable();
         try {
             for(OutboxEvent loop: outboxEvent1) {
                 CompletableFuture<SendResult<String, String>> sendResultCompletableFuture = publishMessage("onboarding.workflow.created",
                         String.valueOf(loop.getAggregateId()), loop);
                 Consumer<? super SendResult<String, String>> outboxEventConsumer = (Consumer<Object>) o -> {
-                    loop.setStatus(OutboxEventStatus.PUBLISHED);
+
                     OutboxEvent save = outboxEventRepository.save(loop);
                 };
                 sendResultCompletableFuture.thenAccept(outboxEventConsumer);
@@ -77,7 +79,7 @@ public class OutboxEventPublisher {
                 Consumer<OutboxEvent> outboxConsumer = o -> {
                     OutboxEvent save = outboxEventRepository.save(loop);
                 };
-
+                outboxConsumer.accept(loop);
             }
         }
 
