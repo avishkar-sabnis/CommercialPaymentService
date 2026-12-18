@@ -12,7 +12,10 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
@@ -20,7 +23,7 @@ public class OutboxEventPublisher {
 
     OutboxEventRepository outboxEventRepository;
     KafkaTemplate<String, String> kafkaTemplate;
-
+    private final Set<UUID> inFlightEvents = ConcurrentHashMap.newKeySet();
     Logger log = LoggerFactory.getLogger(OutboxEventPublisher.class);
 
     public OutboxEventPublisher(OutboxEventRepository outboxEventRepository,KafkaTemplate<String,String> kafkaTemplate) {
@@ -33,8 +36,9 @@ public class OutboxEventPublisher {
         return outboxEventRepository.findByStatusOrderByCreatedAtAsc(OutboxEventStatus.PENDING);
     }
 
-    public CompletableFuture<SendResult<String, String>> publishMessage(String topic, String key, OutboxEvent outboxEvent) {
-        AtomicInteger retryCount = new AtomicInteger(outboxEvent.getRetryCount());
+    public void publishMessage(String topic, String key, OutboxEvent outboxEvent,Set<UUID> inFlightEvents) {
+        int retryCount = outboxEvent.getRetryCount();
+        inFlightEvents.remove(outboxEvent.getEventId());
         CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, outboxEvent.getPayload());
         future.whenComplete((result, ex) -> {
             if (ex == null) {
@@ -45,22 +49,25 @@ public class OutboxEventPublisher {
                         outboxEventRepository.save(outboxEvent);
             } else {
                     outboxEvent.setStatus(OutboxEventStatus.PENDING);
-                    outboxEvent.setRetryCount(retryCount.getAndIncrement());
+                    outboxEvent.setRetryCount(retryCount+1);
                     outboxEvent.setLastError(ex.getMessage());
                     outboxEventRepository.save(outboxEvent);
                     log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
             }
         });
 
-        return future;
     }
 
     @Scheduled(fixedRate = 5000)
     public void kafkaTopicPublisher() {
         List<OutboxEvent> outboxEvent1 = checkOutboxTable();
             for(OutboxEvent loop: outboxEvent1) {
-                publishMessage("onboarding.workflow.created",
-                        String.valueOf(loop.getAggregateId()), loop);
+                UUID eventId = loop.getEventId();
+                boolean add = inFlightEvents.add(eventId);
+                if(add){
+                    publishMessage("onboarding.workflow.created",
+                                String.valueOf(loop.getAggregateId()), loop,inFlightEvents);
+                }
             }
     }
 
