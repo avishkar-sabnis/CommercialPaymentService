@@ -47,27 +47,30 @@ public class OutboxEvent {
     @Column(name = "last_error", length = 2000)
     private String lastError;
 
+    @Column(name = "next_attempt_at", nullable = false, updatable = false)
+    private Instant nextAttemptAt;
+
     public OutboxEvent() {
     }
 
-    public OutboxEvent(
-            UUID eventId,
-            String aggregateType,
-            UUID aggregateId,
-            String eventType,
-            String payload) {
+    public OutboxEvent(UUID eventId, String aggregateType, UUID aggregateId, String eventType, String payload, OutboxEventStatus status, Instant createdAt, Instant publishedAt, Integer retryCount, String lastError, Instant nextAttemptAt) {
         this.eventId = eventId;
         this.aggregateType = aggregateType;
         this.aggregateId = aggregateId;
         this.eventType = eventType;
         this.payload = payload;
-        this.status = OutboxEventStatus.PENDING;
-        this.retryCount = 0;
+        this.status = status;
+        this.createdAt = createdAt;
+        this.publishedAt = publishedAt;
+        this.retryCount = retryCount;
+        this.lastError = lastError;
+        this.nextAttemptAt = nextAttemptAt;
     }
 
     @PrePersist
     protected void onCreate() {
         this.createdAt = Instant.now();
+        this.nextAttemptAt=Instant.now();
 
         if (this.status == null) {
             this.status = OutboxEventStatus.PENDING;
