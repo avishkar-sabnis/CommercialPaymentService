@@ -40,7 +40,7 @@ public class OutboxEventPublisher {
 
 
     public List<OutboxEvent> checkOutboxTable(){
-        return outboxEventRepository.findByStatusOrderByCreatedAtAsc(OutboxEventStatus.PENDING);
+        return outboxEventRepository.findByStatusAndNextAttemptAtLessThanEqualOrderByCreatedAtAsc(OutboxEventStatus.PENDING,Instant.now());
     }
 
     public void handlePublishFailure(OutboxEvent event, Exception exception){

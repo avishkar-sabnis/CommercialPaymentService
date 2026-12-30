@@ -50,9 +50,6 @@ public class OutboxEvent {
     @Column(name = "next_attempt_at", nullable = false)
     private Instant nextAttemptAt;
 
-    public OutboxEvent() {
-    }
-
     public OutboxEvent(
             UUID eventId,
             String aggregateType,
