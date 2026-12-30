@@ -16,8 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiConsumer;
 
 @Component
 public class OutboxEventPublisher {
@@ -27,10 +25,6 @@ public class OutboxEventPublisher {
     OutboxRetryPolicy outboxRetryPolicy;
     private final Set<UUID> inFlightEvents = ConcurrentHashMap.newKeySet();
     Logger log = LoggerFactory.getLogger(OutboxEventPublisher.class);
-
-    public OutboxEventPublisher() {
-
-    }
 
     public OutboxEventPublisher(OutboxEventRepository outboxEventRepository, KafkaTemplate<String,String> kafkaTemplate,OutboxRetryPolicy outboxRetryPolicy) {
         this.kafkaTemplate=kafkaTemplate;
@@ -55,7 +49,6 @@ public class OutboxEventPublisher {
     }
 
     public void publishMessage(String topic, String key, OutboxEvent outboxEvent) {
-        int retryCount = outboxEvent.getRetryCount();
         try {
             CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, outboxEvent.getPayload());
             future.whenComplete((result, ex) -> {
@@ -71,7 +64,7 @@ public class OutboxEventPublisher {
                     }
                 } else {
                     try {
-                        handlePublishFailure(outboxEvent, (Exception) ex);
+                        handlePublishFailure(outboxEvent, (Exception) ex.getCause());
                         log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
                     } finally {
                         inFlightEvents.remove(outboxEvent.getEventId());
