@@ -24,6 +24,7 @@ public class OutboxEventPublisher {
 
     OutboxEventRepository outboxEventRepository;
     KafkaTemplate<String, String> kafkaTemplate;
+    OutboxRetryPolicy outboxRetryPolicy;
     private final Set<UUID> inFlightEvents = ConcurrentHashMap.newKeySet();
     Logger log = LoggerFactory.getLogger(OutboxEventPublisher.class);
 
@@ -35,6 +36,16 @@ public class OutboxEventPublisher {
 
     public List<OutboxEvent> checkOutboxTable(){
         return outboxEventRepository.findByStatusOrderByCreatedAtAsc(OutboxEventStatus.PENDING);
+    }
+
+    public void handlePublishFailure(OutboxEvent event, Exception exception){
+            Integer retryCount = event.getRetryCount();
+            retryCount++;
+            Instant nextAttemptedAt = outboxRetryPolicy.calculateNextAttemptAt(retryCount);
+            event.setNextAttemptAt(nextAttemptedAt);
+            event.setLastError(exception.getMessage());
+            event.setStatus(OutboxEventStatus.PENDING);
+            outboxEventRepository.save(event);
     }
 
     public void publishMessage(String topic, String key, OutboxEvent outboxEvent) {
@@ -54,10 +65,7 @@ public class OutboxEventPublisher {
                     }
                 } else {
                     try {
-                        outboxEvent.setStatus(OutboxEventStatus.PENDING);
-                        outboxEvent.setRetryCount(retryCount + 1);
-                        outboxEvent.setLastError(ex.getMessage());
-                        outboxEventRepository.save(outboxEvent);
+                        handlePublishFailure(outboxEvent,new Exception("Failed to publish"));
                         log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
                     } finally {
                         inFlightEvents.remove(outboxEvent.getEventId());
@@ -67,12 +75,8 @@ public class OutboxEventPublisher {
             });
         }catch (RuntimeException ex) {
 
-            outboxEvent.setStatus(OutboxEventStatus.PENDING);
-            outboxEvent.setRetryCount(retryCount + 1);
-            outboxEvent.setLastError(ex.getMessage());
-
             try {
-                outboxEventRepository.save(outboxEvent);
+                handlePublishFailure(outboxEvent,ex);
             } finally {
                 inFlightEvents.remove(outboxEvent.getEventId());
             }
