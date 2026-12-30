@@ -28,9 +28,14 @@ public class OutboxEventPublisher {
     private final Set<UUID> inFlightEvents = ConcurrentHashMap.newKeySet();
     Logger log = LoggerFactory.getLogger(OutboxEventPublisher.class);
 
-    public OutboxEventPublisher(OutboxEventRepository outboxEventRepository,KafkaTemplate<String,String> kafkaTemplate) {
+    public OutboxEventPublisher() {
+
+    }
+
+    public OutboxEventPublisher(OutboxEventRepository outboxEventRepository, KafkaTemplate<String,String> kafkaTemplate,OutboxRetryPolicy outboxRetryPolicy) {
         this.kafkaTemplate=kafkaTemplate;
         this.outboxEventRepository = outboxEventRepository;
+        this.outboxRetryPolicy = outboxRetryPolicy;
     }
 
 
@@ -42,6 +47,7 @@ public class OutboxEventPublisher {
             Integer retryCount = event.getRetryCount();
             retryCount++;
             Instant nextAttemptedAt = outboxRetryPolicy.calculateNextAttemptAt(retryCount);
+            event.setRetryCount(retryCount);
             event.setNextAttemptAt(nextAttemptedAt);
             event.setLastError(exception.getMessage());
             event.setStatus(OutboxEventStatus.PENDING);
@@ -65,7 +71,7 @@ public class OutboxEventPublisher {
                     }
                 } else {
                     try {
-                        handlePublishFailure(outboxEvent,new Exception("Failed to publish"));
+                        handlePublishFailure(outboxEvent, (Exception) ex);
                         log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
                     } finally {
                         inFlightEvents.remove(outboxEvent.getEventId());
