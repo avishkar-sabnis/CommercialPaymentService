@@ -43,15 +43,19 @@ public class OutboxEventPublisher {
             Instant nextAttemptedAt = outboxRetryPolicy.calculateNextAttemptAt(retryCount);
             event.setRetryCount(retryCount);
             event.setNextAttemptAt(nextAttemptedAt);
-            event.setLastError(exception.getMessage());
+            event.setLastError(exception.getMessage() != null
+                ? exception.getMessage()
+                : exception.getClass().getSimpleName());
             event.setStatus(OutboxEventStatus.PENDING);
             outboxEventRepository.save(event);
     }
 
     public void publishMessage(String topic, String key, OutboxEvent outboxEvent) {
+
         try {
             CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, outboxEvent.getPayload());
             future.whenComplete((result, ex) -> {
+                Throwable failure = ex.getCause() != null ? ex.getCause() : ex;
                 if (ex == null) {
                     try {
                         log.info("Published message=[{}] to topic=[{}] with offset=[{}]",
@@ -64,7 +68,8 @@ public class OutboxEventPublisher {
                     }
                 } else {
                     try {
-                        handlePublishFailure(outboxEvent, (Exception) ex.getCause());
+
+                        handlePublishFailure(outboxEvent, (Exception) failure);
                         log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
                     } finally {
                         inFlightEvents.remove(outboxEvent.getEventId());
@@ -75,7 +80,8 @@ public class OutboxEventPublisher {
         }catch (RuntimeException ex) {
 
             try {
-                handlePublishFailure(outboxEvent,ex);
+                Throwable failure = ex.getCause() != null ? ex.getCause() : ex;
+                handlePublishFailure(outboxEvent, (Exception) failure);
             } finally {
                 inFlightEvents.remove(outboxEvent.getEventId());
             }

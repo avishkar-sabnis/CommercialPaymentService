@@ -1,7 +1,10 @@
 package com.commercialcards.onboarding_orchestrator.service;
 
+import org.springframework.stereotype.Component;
+
 import java.time.Instant;
 
+@Component
 public class OutboxRetryPolicy {
 
 
