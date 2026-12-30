@@ -83,6 +83,7 @@ public class OutboxEventPublisher {
 
     @Scheduled(fixedRate = 5000)
     public void kafkaTopicPublisher() {
+        log.info("Scheduler executed");
         List<OutboxEvent> outboxEvent1 = checkOutboxTable();
             for(OutboxEvent loop: outboxEvent1) {
                 UUID eventId = loop.getEventId();
