@@ -1,17 +1,18 @@
 package com.commercialcards.onboarding_orchestrator.service;
 
-import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflowCreatedEvent;
 import com.commercialcards.onboarding_orchestrator.domain.ProcessedEvent;
+import com.commercialcards.onboarding_orchestrator.event.OnboardingWorkflowCreatedEvent;
 import com.commercialcards.onboarding_orchestrator.repository.ProcessedEventRepository;
-import jakarta.transaction.Transactional;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-@Component
+@Service
 public class OnboardingEventProcessingService {
 
-    ProcessedEventRepository processedEventRepository;
+    private final ProcessedEventRepository processedEventRepository;
 
-    public OnboardingEventProcessingService(ProcessedEventRepository processedEventRepository) {
+    public OnboardingEventProcessingService(
+            ProcessedEventRepository processedEventRepository) {
         this.processedEventRepository = processedEventRepository;
     }
 
@@ -35,7 +36,5 @@ public class OnboardingEventProcessingService {
         );
 
         processedEventRepository.saveAndFlush(processedEvent);
-
     }
-
 }

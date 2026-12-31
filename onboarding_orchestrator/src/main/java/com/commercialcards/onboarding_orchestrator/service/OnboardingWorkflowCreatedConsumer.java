@@ -1,5 +1,6 @@
 package com.commercialcards.onboarding_orchestrator.service;
-import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflowCreatedEvent;
+
+import com.commercialcards.onboarding_orchestrator.event.OnboardingWorkflowCreatedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -28,25 +29,19 @@ public class OnboardingWorkflowCreatedConsumer {
     )
     public void consume(String message) {
 
-        try {
-            com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflowCreatedEvent event =
-                    objectMapper.readValue(
-                            message,
-                            OnboardingWorkflowCreatedEvent.class
-                    );
+        OnboardingWorkflowCreatedEvent event =
+                objectMapper.readValue(
+                        message,
+                        OnboardingWorkflowCreatedEvent.class
+                );
 
-            processingService.process(event);
+        processingService.process(event);
 
-            log.info(
-                    "Processed onboarding event. eventId={}, workflowId={}, companyId={}",
-                    event.eventId(),
-                    event.workflowId(),
-                    event.companyId()
-            );
-
-        } catch (Exception exception) {
-            log.error("Failed to process onboarding workflow event", exception);
-            throw exception;
-        }
+        log.info(
+                "Processed onboarding event. eventId={}, workflowId={}, companyId={}",
+                event.eventId(),
+                event.workflowId(),
+                event.companyId()
+        );
     }
 }
