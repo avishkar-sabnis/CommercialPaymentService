@@ -1,10 +1,8 @@
 package com.commercialcards.onboarding_orchestrator.domain;
 
-import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -17,7 +15,7 @@ public class ProcessedEvent {
     @GeneratedValue(strategy = GenerationType.UUID)
     UUID id;
 
-    @Column(name = "eventId", nullable = false, length = 100)
+    @Column(name = "eventId", nullable = false, length = 100,unique = true)
     @NotNull(message = "event id cannot be blank")
     UUID eventId;
 
@@ -38,11 +36,10 @@ public class ProcessedEvent {
         this.processedAt = Instant.now();
     }
 
-    public ProcessedEvent(UUID id, UUID eventId, String eventType, Instant processedAt, String consumerName) {
+    public ProcessedEvent(UUID id, UUID eventId, String eventType, String consumerName) {
         this.id = id;
         this.eventId = eventId;
         this.eventType = eventType;
-        this.processedAt = processedAt;
         this.consumerName = consumerName;
     }
 
