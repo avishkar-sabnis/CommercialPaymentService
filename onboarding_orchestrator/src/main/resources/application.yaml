@@ -26,9 +26,12 @@ spring:
       acks: all
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
-    properties:
-      spring.json.value.default.type: com.commercialcards.onboarding_orchestrator.domain
-      spring.json.use.type.headers: false
+    consumer:
+      group-id: onboarding-workflow-consumer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 
 
 organization-service:

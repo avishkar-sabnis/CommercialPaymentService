@@ -20,5 +20,4 @@ public interface OutboxEventRepository
             Instant now
     );
 
-    UUID findByEventId(UUID eventId);
 }
