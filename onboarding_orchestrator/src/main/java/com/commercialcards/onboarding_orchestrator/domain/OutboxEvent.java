@@ -79,6 +79,9 @@ public class OutboxEvent {
         }
     }
 
+    public OutboxEvent() {
+    }
+
     public UUID getEventId() {
         return eventId;
     }
