@@ -19,4 +19,6 @@ public interface OutboxEventRepository
             OutboxEventStatus status,
             Instant now
     );
+
+    UUID findByEventId(UUID eventId);
 }
