@@ -42,3 +42,5 @@ organization-service:
 logging:
   level:
     org.springframework.boot.context.config: DEBUG
+    org.springframework.kafka: DEBUG
+    org.springframework.kafka.listener: TRACE

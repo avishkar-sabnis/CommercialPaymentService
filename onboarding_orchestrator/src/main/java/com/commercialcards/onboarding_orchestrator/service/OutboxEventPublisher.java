@@ -55,26 +55,48 @@ public class OutboxEventPublisher {
         try {
             CompletableFuture<SendResult<String, String>> future = kafkaTemplate.send(topic, key, outboxEvent.getPayload());
             future.whenComplete((result, ex) -> {
-                Throwable failure = ex.getCause() != null ? ex.getCause() : ex;
+
                 if (ex == null) {
                     try {
-                        log.info("Published message=[{}] to topic=[{}] with offset=[{}]",
-                                outboxEvent.getPayload(), topic, result.getRecordMetadata().offset());
+                        log.info(
+                                "Published eventId={} to topic={} offset={}",
+                                outboxEvent.getEventId(),
+                                topic,
+                                result.getRecordMetadata().offset()
+                        );
+
                         outboxEvent.setStatus(OutboxEventStatus.PUBLISHED);
                         outboxEvent.setPublishedAt(Instant.now());
                         outboxEventRepository.save(outboxEvent);
+
+                    } catch (RuntimeException saveException) {
+                        log.error(
+                                "Kafka publish succeeded but outbox status update failed. eventId={}",
+                                outboxEvent.getEventId(),
+                                saveException
+                        );
                     } finally {
                         inFlightEvents.remove(outboxEvent.getEventId());
                     }
+
                 } else {
                     try {
+                        Throwable failure = ex.getCause() != null ? ex.getCause() : ex;
 
-                        handlePublishFailure(outboxEvent, (Exception) failure);
-                        log.error("Failed to publish message=[{}] due to: {}", outboxEvent.getPayload(), ex.getMessage(), ex);
+                        handlePublishFailure(
+                                outboxEvent,
+                                (Exception) failure
+                        );
+
+                        log.error(
+                                "Failed to publish eventId={}",
+                                outboxEvent.getEventId(),
+                                ex
+                        );
+
                     } finally {
                         inFlightEvents.remove(outboxEvent.getEventId());
                     }
-
                 }
             });
         }catch (RuntimeException ex) {
