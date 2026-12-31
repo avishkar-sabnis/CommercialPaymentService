@@ -20,21 +20,17 @@ public class OnboardingEventProcessingService {
     public void process(OnboardingWorkflowCreatedEvent event) {
 
         if (event == null || event.eventId() == null) {
-            throw new IllegalArgumentException(
-                    "Event or event ID cannot be null");
+            throw new IllegalArgumentException("Event or event ID cannot be null");
         }
-
         if (processedEventRepository.existsByEventId(event.eventId())) {
             return;
         }
-
         ProcessedEvent processedEvent = new ProcessedEvent(
                 null,
                 event.eventId(),
                 "ONBOARDING_WORKFLOW_CREATED",
                 "onboarding-workflow-consumer"
         );
-
         processedEventRepository.saveAndFlush(processedEvent);
     }
 }

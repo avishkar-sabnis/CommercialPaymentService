@@ -23,22 +23,12 @@ public class OnboardingWorkflowCreatedConsumer {
         this.processingService = processingService;
     }
 
-    @KafkaListener(
-            topics = "onboarding.workflow.created",
-            groupId = "onboarding-workflow-consumer"
-    )
+    @KafkaListener(topics = "onboarding.workflow.created", groupId = "onboarding-workflow-consumer")
     public void consume(String message) {
-
-        OnboardingWorkflowCreatedEvent event =
-                objectMapper.readValue(
-                        message,
-                        OnboardingWorkflowCreatedEvent.class
-                );
-
+        OnboardingWorkflowCreatedEvent event = objectMapper.readValue(message, OnboardingWorkflowCreatedEvent.class);
         processingService.process(event);
-
         log.info(
-                "Processed onboarding event. eventId={}, workflowId={}, companyId={}",
+                "Consumed and Processed onboarding event. eventId={}, workflowId={}, companyId={}",
                 event.eventId(),
                 event.workflowId(),
                 event.companyId()
