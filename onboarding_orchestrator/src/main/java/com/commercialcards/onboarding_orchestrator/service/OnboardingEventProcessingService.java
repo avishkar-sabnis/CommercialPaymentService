@@ -5,6 +5,7 @@ import com.commercialcards.onboarding_orchestrator.domain.ProcessedEvent;
 import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowResponse;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.event.OnboardingWorkflowCreatedEvent;
+import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowNotFoundException;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowRepository;
 import com.commercialcards.onboarding_orchestrator.repository.ProcessedEventRepository;
 import org.springframework.stereotype.Service;
@@ -47,7 +48,12 @@ public class OnboardingEventProcessingService {
                         throw new RuntimeException("Initial Onboarding Status is incorrect");
                     }
                 }
-            }
+                else
+                    throw new RuntimeException("Company Ids mismatch for workflow and kafka event");
+            }else
+                throw new RuntimeException("Company Id is null from either workflow or kafka event");
+        }else{
+            throw new OnboardingWorkflowNotFoundException("Workflow does not exists");
         }
         ProcessedEvent processedEvent = new ProcessedEvent(
                 null,
