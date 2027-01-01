@@ -2,6 +2,7 @@ package com.commercialcards.onboarding_orchestrator.service;
 
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
 import com.commercialcards.onboarding_orchestrator.domain.ProcessedEvent;
+import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowResponse;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.event.OnboardingWorkflowCreatedEvent;
 import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowRepository;
@@ -16,11 +17,13 @@ public class OnboardingEventProcessingService {
 
     private final ProcessedEventRepository processedEventRepository;
     private final OnboardingWorkflowRepository onboardingWorkflowRepository;
+    private final OnboardingWorkflowService onboardingWorkflowService;
 
     public OnboardingEventProcessingService(
-            ProcessedEventRepository processedEventRepository, OnboardingWorkflowRepository onboardingWorkflowRepository) {
+            ProcessedEventRepository processedEventRepository, OnboardingWorkflowRepository onboardingWorkflowRepository, OnboardingWorkflowService onboardingWorkflowService) {
         this.processedEventRepository = processedEventRepository;
         this.onboardingWorkflowRepository = onboardingWorkflowRepository;
+        this.onboardingWorkflowService = onboardingWorkflowService;
     }
 
     @Transactional
@@ -41,10 +44,20 @@ public class OnboardingEventProcessingService {
         processedEventRepository.saveAndFlush(processedEvent);
 
         UUID eventWorkflowId = event.workflowId();
-        OnboardingWorkflow workflowIdById = onboardingWorkflowRepository.findWorkflowIdById(eventWorkflowId);
-        if(workflowIdById!=null){
-            boolean initialOnboardingStatus = workflowIdById.getOnboardingStatus() == OnboardingStatus.RECEIVED;
-            if(initialOnboardingStatus)
+        OnboardingWorkflow workflowIdById = onboardingWorkflowRepository.findByWorkflowId(eventWorkflowId);
+        if(workflowIdById.getCompanyId()==event.companyId()){
+            if(workflowIdById!=null){
+                boolean initialOnboardingStatus = workflowIdById.getOnboardingStatus() == OnboardingStatus.RECEIVED;
+                if(initialOnboardingStatus){
+                    onboardingWorkflowService.validateCompanyWorkflow(eventWorkflowId);
+                }else {
+                    try {
+                        throw new Exception();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
         }
 
 
