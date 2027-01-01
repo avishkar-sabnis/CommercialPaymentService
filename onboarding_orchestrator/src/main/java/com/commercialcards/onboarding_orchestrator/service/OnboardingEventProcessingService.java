@@ -35,6 +35,20 @@ public class OnboardingEventProcessingService {
         if (processedEventRepository.existsByEventId(event.eventId())) {
             return;
         }
+        UUID eventWorkflowId = event.workflowId();
+        OnboardingWorkflow workflow = onboardingWorkflowRepository.findByWorkflowId(eventWorkflowId);
+        if (workflow != null) {
+            if (workflow.getCompanyId()!=null && event.companyId()!=null){
+                if(workflow.getCompanyId().equals(event.companyId())) {
+                    boolean initialOnboardingStatus = workflow.getOnboardingStatus() == OnboardingStatus.RECEIVED;
+                    if (initialOnboardingStatus) {
+                        onboardingWorkflowService.validateCompanyWorkflow(eventWorkflowId);
+                    } else {
+                        throw new RuntimeException("Initial Onboarding Status is incorrect");
+                    }
+                }
+            }
+        }
         ProcessedEvent processedEvent = new ProcessedEvent(
                 null,
                 event.eventId(),
@@ -42,24 +56,5 @@ public class OnboardingEventProcessingService {
                 "onboarding-workflow-consumer"
         );
         processedEventRepository.saveAndFlush(processedEvent);
-
-        UUID eventWorkflowId = event.workflowId();
-        OnboardingWorkflow workflowIdById = onboardingWorkflowRepository.findByWorkflowId(eventWorkflowId);
-        if(workflowIdById.getCompanyId()==event.companyId()){
-            if(workflowIdById!=null){
-                boolean initialOnboardingStatus = workflowIdById.getOnboardingStatus() == OnboardingStatus.RECEIVED;
-                if(initialOnboardingStatus){
-                    onboardingWorkflowService.validateCompanyWorkflow(eventWorkflowId);
-                }else {
-                    try {
-                        throw new Exception();
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-        }
-
-
     }
 }
