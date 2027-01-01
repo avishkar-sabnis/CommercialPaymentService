@@ -2,7 +2,6 @@ package com.commercialcards.onboarding_orchestrator.service;
 
 import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
 import com.commercialcards.onboarding_orchestrator.domain.ProcessedEvent;
-import com.commercialcards.onboarding_orchestrator.dto.OnboardingWorkflowResponse;
 import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.event.OnboardingWorkflowCreatedEvent;
 import com.commercialcards.onboarding_orchestrator.exception.OnboardingWorkflowNotFoundException;
@@ -11,6 +10,7 @@ import com.commercialcards.onboarding_orchestrator.repository.ProcessedEventRepo
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -30,18 +30,31 @@ public class OnboardingEventProcessingService {
     @Transactional
     public void process(OnboardingWorkflowCreatedEvent event) {
 
-        if (event == null || event.eventId() == null) {
-            throw new IllegalArgumentException("Event or event ID cannot be null");
+        // 1. Validate event and mandatory identifiers
+        if (event == null) {
+            throw new IllegalArgumentException("Kafka event cannot be null");
+        }
+
+        if (event.eventId() == null) {
+            throw new IllegalArgumentException("Event ID cannot be null");
+        }
+
+        if (event.workflowId() == null) {
+            throw new IllegalArgumentException("Workflow ID cannot be null");
+        }
+
+        if (event.companyId() == null) {
+            throw new IllegalArgumentException("Company ID cannot be null");
         }
         if (processedEventRepository.existsByEventId(event.eventId())) {
             return;
         }
         UUID eventWorkflowId = event.workflowId();
-        OnboardingWorkflow workflow = onboardingWorkflowRepository.findByWorkflowId(eventWorkflowId);
-        if (workflow != null) {
-            if (workflow.getCompanyId()!=null && event.companyId()!=null){
-                if(workflow.getCompanyId().equals(event.companyId())) {
-                    boolean initialOnboardingStatus = workflow.getOnboardingStatus() == OnboardingStatus.RECEIVED;
+        Optional<OnboardingWorkflow> workflow = onboardingWorkflowRepository.findById(eventWorkflowId);
+        if (workflow.isPresent()) {
+            if (workflow.get().getCompanyId()!=null){
+                if(workflow.get().getCompanyId().equals(event.companyId())) {
+                    boolean initialOnboardingStatus = workflow.get().getOnboardingStatus() == OnboardingStatus.RECEIVED;
                     if (initialOnboardingStatus) {
                         onboardingWorkflowService.validateCompanyWorkflow(eventWorkflowId);
                     } else {

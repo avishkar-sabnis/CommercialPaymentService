@@ -12,5 +12,4 @@ import java.util.UUID;
 public interface OnboardingWorkflowRepository extends JpaRepository<OnboardingWorkflow, UUID> {
     Page<OnboardingWorkflow> findAllByOnboardingStatus(OnboardingStatus onboardingStatus, Pageable pageable);
 
-    OnboardingWorkflow findByWorkflowId(UUID eventWorkflowId);
 }
