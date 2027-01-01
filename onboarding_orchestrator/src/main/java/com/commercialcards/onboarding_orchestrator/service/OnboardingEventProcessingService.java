@@ -1,19 +1,26 @@
 package com.commercialcards.onboarding_orchestrator.service;
 
+import com.commercialcards.onboarding_orchestrator.domain.OnboardingWorkflow;
 import com.commercialcards.onboarding_orchestrator.domain.ProcessedEvent;
+import com.commercialcards.onboarding_orchestrator.enums.OnboardingStatus;
 import com.commercialcards.onboarding_orchestrator.event.OnboardingWorkflowCreatedEvent;
+import com.commercialcards.onboarding_orchestrator.repository.OnboardingWorkflowRepository;
 import com.commercialcards.onboarding_orchestrator.repository.ProcessedEventRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 public class OnboardingEventProcessingService {
 
     private final ProcessedEventRepository processedEventRepository;
+    private final OnboardingWorkflowRepository onboardingWorkflowRepository;
 
     public OnboardingEventProcessingService(
-            ProcessedEventRepository processedEventRepository) {
+            ProcessedEventRepository processedEventRepository, OnboardingWorkflowRepository onboardingWorkflowRepository) {
         this.processedEventRepository = processedEventRepository;
+        this.onboardingWorkflowRepository = onboardingWorkflowRepository;
     }
 
     @Transactional
@@ -32,5 +39,14 @@ public class OnboardingEventProcessingService {
                 "onboarding-workflow-consumer"
         );
         processedEventRepository.saveAndFlush(processedEvent);
+
+        UUID eventWorkflowId = event.workflowId();
+        OnboardingWorkflow workflowIdById = onboardingWorkflowRepository.findWorkflowIdById(eventWorkflowId);
+        if(workflowIdById!=null){
+            boolean initialOnboardingStatus = workflowIdById.getOnboardingStatus() == OnboardingStatus.RECEIVED;
+            if(initialOnboardingStatus)
+        }
+
+
     }
 }
