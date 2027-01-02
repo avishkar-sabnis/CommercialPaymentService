@@ -22,13 +22,6 @@ import java.util.Map;
 public class KafkaConsumerConfig {
 
     @Bean
-    public KafkaTemplate<String, String> kafkaTemplate(
-            ProducerFactory<String, String> producerFactory) {
-
-        return new KafkaTemplate<>(producerFactory);
-    }
-
-    @Bean
     public DeadLetterPublishingRecoverer deadLetterPublishingRecoverer(
             KafkaTemplate<String, String> kafkaTemplate) {
 
@@ -93,15 +86,12 @@ public class KafkaConsumerConfig {
     }
 
     @Bean(name = "kafkaListenerContainerFactory")
-    public ConcurrentKafkaListenerContainerFactory<String, String>
-    kafkaListenerContainerFactory(
-            ConsumerFactory<String, String> consumerFactory) {
-
+    public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory
+            (ConsumerFactory<String, String> consumerFactory,DefaultErrorHandler kafkaErrorHandler) {
         ConcurrentKafkaListenerContainerFactory<String, String> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
-
         factory.setConsumerFactory(consumerFactory);
-
+        factory.setCommonErrorHandler(kafkaErrorHandler);
         return factory;
     }
 }
